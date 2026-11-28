@@ -40,6 +40,8 @@ parity for the substrate-neutral `grass_multi` coupling path is exercised upstre
 A 30 µm glass sphere settling in air at Re ≈ 0.13 (Stokes regime). The unresolved
 Wen–Yu/Gidaspow drag closure balances buoyant weight; the measured terminal velocity
 is checked against the Stokes (1851) closed form with the Schiller–Naumann correction.
+Note that the "Wen–Yu" of this *drag closure* and the "Wen & Yu (1966)" `U_mf`
+reference below are two different 1966 papers — see References entries 3 and 4.
 
 ![terminal velocity approach](examples/settling_sphere/plots/terminal_velocity.png)
 
@@ -53,7 +55,7 @@ is checked against the Stokes (1851) closed form with the Schiller–Naumann cor
 ## fixed_bed_ergun — Ergun (1952) packed-bed pressure drop
 
 Superficial gas driven through a packed SOIL bed; the seam pressure drop is compared
-to the Ergun correlation across a Reynolds sweep, with an **independent MacDonald (1979)**
+to the Ergun correlation across a Reynolds sweep, with an **independent Macdonald et al. (1979)**
 closure (so the check is not self-referential) and a corrupted-seam negative control.
 
 ![fixed-bed Ergun relative error](examples/fixed_bed_ergun/plots/ergun_relative_error.png)
@@ -67,7 +69,7 @@ closure (so the check is not self-referential) and a corrupted-seam negative con
 ## fluidized_bed_umf — Wen & Yu (1966) minimum fluidization
 
 Minimum fluidization velocity measured by **bisection on the live net seam force** on a
-DEM bed, cross-checked against Wen & Yu, with Ergun/MacDonald exact-balance brackets and
+DEM bed, cross-checked against Wen & Yu, with Ergun/Macdonald exact-balance brackets and
 two negative controls (omit-∇P, ε-power bug).
 
 ![fluidized-bed U_mf vs Wen & Yu](examples/fluidized_bed_umf/plots/umf_wen_yu.png)
@@ -125,7 +127,7 @@ implicit-coupling novelty claim.
 
 A slender fiber built as a **DIRT BPM bonded-sphere chain** immersed in the gas via the
 ghost-cell IBM. Two stages: (1) exact hydrostatic coupling (Archimedes buoyancy), (2)
-drag anisotropy of a slender body vs Tirado–García de la Torre, with a single-bead and
+drag anisotropy of a slender body vs Tirado et al. (1984), with a single-bead and
 `r=1` (isotropic) control that must be rejected.
 
 ![fiber validation](examples/cfd_ibm_fiber/plots/fiber_validation.png)
@@ -134,8 +136,37 @@ drag anisotropy of a slender body vs Tirado–García de la Torre, with a single
 |---|---|---|---|---|
 | Stage 1 buoyancy | 1.21 % | Archimedes exact | — | PASS |
 | uniform-field null | 4.3e-11 | 0 | — | — |
-| Stage 2 drag ratio `r_low` | 1.3098 | Tirado 1.2772 | **2.55 %** | 8 % |
+| Stage 2 drag ratio `r_low` | 1.3098 | Tirado et al. (1984) 1.2772 | **2.55 %** | 8 % |
 | steady plateau peak-to-peak | 1.74 % | — | — | 2 % |
+
+## References — audited 2026-11-28
+
+Every work cited by this README/VALIDATION pair, checked against its real
+publication for author, year, journal, volume, pages and DOI. Entries marked
+**UNVERIFIED** could not be confirmed against a publisher or Crossref record and
+should not be treated as settled. Citation-only audit: no physics, test or pass
+band was changed.
+
+| # | Cited in repo as | Verified publication | Status |
+|---|---|---|---|
+| 1 | Stokes (1851) | G. G. Stokes, "On the effect of the internal friction of fluids on the motion of pendulums", *Transactions of the Cambridge Philosophical Society* **9** (Part II), 8–106 (1851); read 9 Dec 1850. | Author, year, journal, volume confirmed. **No DOI** (pre-DOI). End page 106 is **single-source** — treat the range as approximate. |
+| 2 | Ergun (1952) | S. Ergun, "Fluid flow through packed columns", *Chemical Engineering Progress* **48**(2), 89–94 (1952). | Author, year, journal, volume, start page confirmed. **No DOI** — *Chem. Eng. Prog.* is not DOI-indexed. Issue number "(2)" **UNVERIFIED**. Do **not** cite 10.1021/ie50474a011 for it; that DOI is Ergun & Orning (1949), a different paper. |
+| 3 | Wen & Yu (1966), the `U_mf` acceptance reference (`reference::u_mf_wen_yu`) | C. Y. Wen and Y. H. Yu, "A generalized method for predicting the minimum fluidization velocity", *AIChE Journal* **12**(3), 610–612 (1966). DOI [10.1002/aic.690120343](https://doi.org/10.1002/aic.690120343) | Fully verified. |
+| 4 | "Wen–Yu" in the *drag closure* name (`beta_gidaspow`, point-particle seam) | C. Y. Wen and Y. H. Yu, "Mechanics of fluidization", *Chemical Engineering Progress Symposium Series* **62**, 100–111 (1966). | **A different 1966 Wen & Yu paper from entry 3** — the drag correlation, not the `U_mf` correlation. Both are cited here as "Wen & Yu (1966)"; they are not the same work. **UNVERIFIED**: no DOI, absent from Crossref, and the volume/page numbers above could not be confirmed against a publisher record or a library catalogue listing Wen & Yu as authors of that volume. |
+| 5 | Gidaspow (in "Wen–Yu/Gidaspow") | D. Gidaspow, *Multiphase Flow and Fluidization: Continuum and Kinetic Theory Descriptions*, Academic Press, San Diego, 1994, 467 pp. ISBN 0-12-282470-9. | Book confirmed via its Crossref chapter records (e.g. [10.1016/B978-0-08-051226-6.50013-3](https://doi.org/10.1016/B978-0-08-051226-6.50013-3)) and the 1996 *AIChE J.* review [10.1002/aic.690420438](https://doi.org/10.1002/aic.690420438). No whole-book DOI. |
+| 6 | MacDonald et al. (1979) / "MacDonald (1979)" | I. F. Macdonald, M. S. El-Sayed, K. Mow and F. A. L. Dullien, "Flow through Porous Media—the Ergun Equation Revisited", *Industrial & Engineering Chemistry Fundamentals* **18**(3), 199–208 (1979). DOI [10.1021/i160071a001](https://doi.org/10.1021/i160071a001) | Fully verified. Two repo-side defects corrected: the paper spells the first author **Macdonald** (lower-case `d`), and it has **four** authors, so the bare "MacDonald (1979)" form previously used in `fixed_bed_ergun` dropped three of them. |
+| 7 | Schiller–Naumann | L. Schiller and A. Naumann, "Über die grundlegenden Berechnungen bei der Schwerkraftaufbereitung", *Zeitschrift des Vereines Deutscher Ingenieure* **77**, 318–320 (1933). | Year is **1933**; `examples/settling_sphere/main.rs` said 1935 and is corrected. **No DOI** (pre-DOI, not in Crossref). End page **UNVERIFIED**: secondary sources give both 318–320 and 318–321. |
+| 8 | Tirado / "Tirado–García de la Torre" slender-body drag (`cfd_ibm_fiber`) | The end-correction polynomials the example actually implements — `γ⊥ = 0.839 + 0.185/p + 0.233/p²`, `γ∥ = −0.207 + 0.980/p − 0.133/p²` — are the quadratic-in-`1/p` fits presented by M. M. Tirado, C. López Martínez and J. García de la Torre, "Comparison of theories for the translational and rotational diffusion coefficients of rod-like macromolecules. Application to short DNA fragments", *Journal of Chemical Physics* **81**(4), 2047–2052 (1984). DOI [10.1063/1.447827](https://doi.org/10.1063/1.447827) | **Three** authors, so "Tirado–García de la Torre" (the two-author 1979/1980 byline) was the wrong attribution for these constants; corrected to "Tirado et al. (1984)". Verified **indirectly**: D. Bartuschat et al., *Computers & Fluids* ([arXiv:1503.06869](https://arxiv.org/abs/1503.06869)), Eqs. 13–14, prints these constants digit-for-digit and attributes them to the 1984 paper as fits to the earlier numerics. The 1984 original was **not read**, so this is confirmed-by-citing-source, not primary. |
+| 9 | (underlying numerics for entry 8) | M. M. Tirado and J. García de la Torre, "Translational friction coefficients of rigid, symmetric top macromolecules. Application to circular cylinders", *J. Chem. Phys.* **71**(6), 2581–2587 (1979), DOI [10.1063/1.438613](https://doi.org/10.1063/1.438613); and "Rotational dynamics of rigid, symmetric top macromolecules. Application to circular cylinders", *J. Chem. Phys.* **73**(4), 1986–1993 (1980), DOI [10.1063/1.440288](https://doi.org/10.1063/1.440288). | Both fully verified. These supply the bead-model numerical values the 1984 fits interpolate; they are **not** where the implemented polynomials are printed. |
+| 10 | Archimedes' principle (`cfd_ibm_fiber` stage 1) | Classical result; no modern publication is cited or needed. | n/a. |
+
+**Where entry 8 is weak.** Bartuschat et al. state the Tirado fits hold for
+`4 < L/r < 60`, i.e. aspect ratio `2 < p < 30` for `p = L/d`. The
+`cfd_ibm_fiber` fiber is `p = 5` (5 touching beads), comfortably inside that
+band, and `ratio_theory(5) = 1.2772` reproduces the committed reference value —
+so the gate is using the correlation inside its stated domain. The residual
+weakness is provenance, not range: the validity band and the constants both
+reach this repo through a citing paper rather than the 1984 original.
 
 ---
 

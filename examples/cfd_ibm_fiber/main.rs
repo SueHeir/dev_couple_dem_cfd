@@ -15,8 +15,10 @@
 //! Stokes drag: broadside (motion ⊥ the fiber axis) it feels more drag than end-on
 //! (motion ∥ the axis). For a rod modelled as a string of touching beads — exactly
 //! the geometry here — the translational friction coefficients are the
-//! **Tirado–García de la Torre** shish-kebab result (J. Chem. Phys. 71, 2581
-//! (1979); 73, 1986 (1980); refined in 81, 2047 (1984)):
+//! **Tirado et al. (1984)** shish-kebab result — the quadratic-in-1/p fits of
+//! J. Chem. Phys. 81, 2047 (1984), to the bead-model numerics of J. Chem. Phys.
+//! 71, 2581 (1979) and 73, 1986 (1980). The γ polynomials below are the 1984
+//! ones, so 1984 is the paper this example is validated against:
 //!
 //! ```text
 //!   ζ⊥ = 4πμL / (ln p + γ⊥),   γ⊥ = 0.839 + 0.185/p + 0.233/p²
@@ -61,11 +63,18 @@
 //! ```
 //!
 //! References:
-//! * M.M. Tirado, J. García de la Torre, "Translational friction coefficients of
-//!   rigid, symmetric top macromolecules", *J. Chem. Phys.* 71, 2581 (1979).
 //! * M.M. Tirado, C. López Martínez, J. García de la Torre, "Comparison of theories
 //!   for the translational and rotational diffusion coefficients of rod-like
-//!   macromolecules", *J. Chem. Phys.* 81, 2047 (1984).
+//!   macromolecules. Application to short DNA fragments", *J. Chem. Phys.* 81(4),
+//!   2047–2052 (1984). doi:10.1063/1.447827 — SOURCE OF THE γ FITS USED HERE.
+//!   Stated validity 4 < L/r < 60, i.e. 2 < p < 30; this fiber is p = 5.
+//! * M.M. Tirado, J. García de la Torre, "Translational friction coefficients of
+//!   rigid, symmetric top macromolecules. Application to circular cylinders",
+//!   *J. Chem. Phys.* 71(6), 2581–2587 (1979). doi:10.1063/1.438613
+//! * M.M. Tirado, J. García de la Torre, "Rotational dynamics of rigid, symmetric
+//!   top macromolecules. Application to circular cylinders", *J. Chem. Phys.*
+//!   73(4), 1986–1993 (1980). doi:10.1063/1.440288
+//! * See `VALIDATION.md` § References for the full audit of these entries.
 
 use cfd_boundary::{BoundaryPlugin, BoundaryRegistry, PressureOutlet, SubsonicInflow, Symmetry};
 use cfd_eos::{Eos, IdealGas, Viscosity};

@@ -77,7 +77,7 @@ its plumbing:
 ```
 crates/dem_cfd/          the reusable coupling layer
   config   [gas]/[particle]/[mesh]/[packing] blocks
-  drag     void-fraction β closures (MacDonald/Ergun) + SeamMode
+  drag     void-fraction β closures (Macdonald/Ergun) + SeamMode
   reference Wen&Yu / Ergun / Archimedes (kept out of the measured path)
   bed      deposit packing → coarse mesh, impose flow, momentum sink, FCC packing
   seam     grass_multi scaffold: seam resources, CFD base, couple_two_way(), accessors
@@ -142,11 +142,19 @@ The physical cases span these coupling regimes:
 |---|---|---|
 | `hello_dem_cfd` | minimal composition lesson using point-particle drag | teaching example; validated closure reused below |
 | `settling_sphere` | point-particle drag (Wen–Yu/Gidaspow) | Stokes (1851) terminal velocity |
-| `fixed_bed_ergun` | packed-bed drag closure | Ergun (1952) pressure drop |
+| `fixed_bed_ergun` | packed-bed drag closure | Ergun (1952) pressure drop (Macdonald et al. 1979 closure) |
 | `fluidized_bed_umf` | DEM bed ↔ gas, bisection on net seam force | Wen & Yu (1966) minimum fluidization |
 | `adaptive_umf_strategy` | DEM bed ↔ gas, strategy cadence sweep | Wen & Yu U_mf + coupling residual reduction |
 | `implicit_added_mass` | dense added-mass interface stress case | explicit divergence + Aitken convergence on the same seam |
-| `cfd_ibm_fiber` | DIRT bonded-sphere clump ↔ gas (resolved IBM) | Archimedes buoyancy + Tirado slender-body drag |
+| `cfd_ibm_fiber` | DIRT bonded-sphere clump ↔ gas (resolved IBM) | Archimedes buoyancy + Tirado et al. (1984) slender-body drag |
+
+Full bibliographic detail for every reference above — author, year, journal,
+volume, pages and DOI, with the unverifiable ones marked as such — is in
+[VALIDATION.md § References](VALIDATION.md#references--audited-2026-11-28).
+Two traps that section records: "Wen & Yu (1966)" names **two different papers**
+here (the `U_mf` correlation, *AIChE J.* 12(3), and the drag correlation used by
+the point-particle seam), and the Ergun (1952) and Schiller–Naumann (1933)
+sources predate DOIs, so neither has one.
 
 ```bash
 # Every partner repo is pulled as a git dependency (see [workspace.dependencies]);
@@ -163,7 +171,9 @@ cargo run --release --features resolved-ibm --example cfd_ibm_fiber -- examples/
 
 ## Validation
 
-See [VALIDATION.md](VALIDATION.md) for the measured-vs-reference results and figures.
+See [VALIDATION.md](VALIDATION.md) for the measured-vs-reference results and figures,
+and its [References](VALIDATION.md#references--audited-2026-11-28) section for the
+audited citation for each one.
 The fluidized-bed gate compares the live DEM-CFD minimum-fluidization velocity
 against Wen & Yu:
 
