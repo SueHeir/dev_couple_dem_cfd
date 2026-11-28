@@ -40,7 +40,7 @@
 //!    received — to round-off.
 //!
 //! The drag closure ([`beta_gidaspow`], Wen & Yu 1966 in the dilute limit) and its
-//! `Cd(Re)` against Schiller–Naumann (1935) / Clift–Grace–Weber (1978) are
+//! `Cd(Re)` against Schiller–Naumann (1933) / Clift–Grace–Weber (1978) are
 //! unit-tested in `cfd_ibm::coupling`.
 //!
 //! Everything case-specific is declarative TOML read from `argv[1]`:
