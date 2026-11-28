@@ -116,7 +116,7 @@ use grass_multi::{tick_subapp, Multi, MultiAppExt};
 use grass_scheduler::prelude::*;
 use grass_scheduler::{Res, ResMut};
 use serde::Deserialize;
-use soil_core::Atom;
+use soil_core::{Atom, AtomDataRegistry};
 use soil_verlet::VelocityVerletPlugin;
 
 use dem_cfd::prelude::*;
@@ -261,14 +261,12 @@ fn build_soil(positions: &[[f64; 3]], radius: f64, density: f64) -> App {
     let mut atoms = Atom::new();
     atoms.dt = 1.0; // never integrated; particles are held fixed
     let mass = density * 4.0 / 3.0 * std::f64::consts::PI * radius.powi(3);
-    for (tag, pos) in positions.iter().enumerate() {
-        atoms.push_test_atom(tag as u32, *pos, radius, mass);
-    }
-    atoms.nlocal = positions.len() as u32;
-    atoms.natoms = positions.len() as u64;
+    let registry = AtomDataRegistry::default();
+    push_equal_spheres(&mut atoms, &registry, positions, radius, mass);
 
     let mut app = App::new();
     app.add_resource(atoms);
+    app.add_resource(registry);
     // Present for parity with the settling case; the parent never ticks SOIL, so
     // the packing stays static.
     app.add_plugins(VelocityVerletPlugin::new());
@@ -506,7 +504,7 @@ impl ScheduleSet for Phase {
 /// SOIL→FIELD half of the seam: hand the static packing's kinematics across (once).
 fn export_kinematics(world: Multi) {
     let atoms = world.expect_read::<Atom>("soil");
-    let n = atoms.nlocal as usize;
+    let n = atoms.nlocal() as usize;
     let mut set = world.expect_write::<ParticleSet>("cfd");
     if set.particles.len() == n {
         return; // static packing — export once

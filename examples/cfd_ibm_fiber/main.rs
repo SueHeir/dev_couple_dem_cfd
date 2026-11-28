@@ -352,7 +352,14 @@ fn build_bpm_fiber(n: usize, diameter: f64, e_mod: f64, g_mod: f64) -> Fiber {
         let pos = [off, 0.0, 0.0];
         centers.push(pos);
         let mass = density * 4.0 / 3.0 * std::f64::consts::PI * r.powi(3);
-        atom.push_test_atom(i as u32 + 1, pos, r, mass);
+        // SAFETY: SOIL's core-only fixture append requires that no `AtomData`
+        // extension is registered yet, and that the caller set a matching
+        // ownership partition afterwards. Both hold: `registry` is not built
+        // until after this loop, and `set_layout_unchecked` below publishes
+        // `nlocal = n`, `nghost = 0` over exactly the `n` rows pushed here. The
+        // paired `DemAtom` column is filled row-for-row in this same loop and
+        // handed to `register_for_atoms`, which re-checks that agreement.
+        unsafe { atom.push_test_atom(i as u32 + 1, pos, r, mass) };
         dem.radius.push(r);
         dem.density.push(density);
         dem.inv_inertia.push(1.0 / (0.4 * mass * r * r));
@@ -362,8 +369,9 @@ fn build_bpm_fiber(n: usize, diameter: f64, e_mod: f64, g_mod: f64) -> Fiber {
         dem.torque.push([0.0; 3]);
         dem.body_id.push(0.0);
     }
-    atom.nlocal = n as u32;
-    atom.natoms = n as u64;
+    // SAFETY: `n` core rows were appended above, no extension is registered
+    // yet, and `nlocal + nghost == atom.len() == n`.
+    unsafe { atom.set_layout_unchecked(n as u32, 0, n as u64) };
 
     let bond_radius_ratio = 1.0;
     let cfg = BondConfig {
@@ -375,9 +383,16 @@ fn build_bpm_fiber(n: usize, diameter: f64, e_mod: f64, g_mod: f64) -> Fiber {
         ..BondConfig::default()
     };
 
+    // `register_for_atoms` takes the row count from the live core instead of a
+    // caller-supplied number, so the pre-filled `DemAtom` column is checked
+    // against the `n` rows actually present rather than trusted.
     let mut registry = AtomDataRegistry::new();
-    registry.register(dem);
-    registry.register(BondStore::new());
+    registry
+        .register_for_atoms(dem, &atom)
+        .expect("DemAtom rows match the fiber core");
+    registry
+        .register_for_atoms(BondStore::new(), &atom)
+        .expect("BondStore backfills to the fiber core");
     let mut domain = Domain::new();
     domain.size = [1e3, 1e3, 1e3];
 

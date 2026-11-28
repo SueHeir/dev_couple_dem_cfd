@@ -12,7 +12,9 @@ use field_core::{FieldDefaultPlugins, UniformMeshConfig, Vec3};
 use grass_app::prelude::*;
 use grass_multi::SubApps;
 use grass_scheduler::{CurrentState, ResMut};
-use soil_core::{Accum, Atom, AtomPlugin, CommState, ParticleSimScheduleSet};
+use soil_core::{
+    Accum, Atom, AtomDataRegistry, AtomPlugin, CommState, ParticleSimScheduleSet, ParticleStore,
+};
 use soil_verlet::VelocityVerletPlugin;
 
 pub const RADIUS: f64 = 5.0e-4;
@@ -22,7 +24,7 @@ pub const GAS_VISCOSITY: f64 = 1.8e-5;
 pub const GRAVITY: Vec3 = [0.0, 0.0, -9.81];
 
 fn gravity(mut atoms: ResMut<Atom>) {
-    for i in 0..atoms.nlocal as usize {
+    for i in 0..atoms.nlocal() as usize {
         atoms.force[i][0] += (atoms.mass[i] as f64 * GRAVITY[0]) as Accum;
         atoms.force[i][1] += (atoms.mass[i] as f64 * GRAVITY[1]) as Accum;
         atoms.force[i][2] += (atoms.mass[i] as f64 * GRAVITY[2]) as Accum;
@@ -33,9 +35,22 @@ pub fn dem() -> App {
     let mut atoms = Atom::new();
     atoms.dt = DT;
     let mass = 2_500.0 * 4.0 / 3.0 * std::f64::consts::PI * RADIUS.powi(3);
-    atoms.push_test_atom(0, [0.005, 0.005, 0.015], RADIUS, mass);
-    atoms.nlocal = 1;
-    atoms.natoms = 1;
+    // SOIL keeps `nlocal`/`natoms` private: the ownership partition moves only
+    // through a `ParticleStore` transaction, which appends the core row and
+    // every registered `AtomData` row together. `AtomPlugin` installs the App's
+    // own empty registry below, and this App registers no extension, so the
+    // transaction's (empty) extension set is the one the App will run with.
+    let registry = AtomDataRegistry::default();
+    ParticleStore::new(&mut atoms, &registry)
+        .push_default_local(1)
+        .expect("one default local particle");
+    atoms.tag[0] = 0;
+    atoms.pos[0] = [0.005, 0.005, 0.015];
+    atoms.cutoff_radius[0] = RADIUS;
+    // `inv_mass` is a cached reciprocal, not derived on read: set it with `mass`
+    // or the grain integrates at the substrate's default unit mass.
+    atoms.mass[0] = mass;
+    atoms.inv_mass[0] = 1.0 / mass;
 
     let mut app = App::new();
     app.add_plugins(AtomPlugin)

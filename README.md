@@ -149,13 +149,16 @@ The physical cases span these coupling regimes:
 | `cfd_ibm_fiber` | DIRT bonded-sphere clump ↔ gas (resolved IBM) | Archimedes buoyancy + Tirado slender-body drag |
 
 ```bash
-# all partner repos are sibling checkouts (grass, soil, field, dirt, dev_field_efvm)
+# Every partner repo is pulled as a git dependency (see [workspace.dependencies]);
+# no sibling checkout is needed and none is used.
 cargo run --release --example settling_sphere   -- examples/settling_sphere/config.toml
 cargo run --release --example fixed_bed_ergun    -- examples/fixed_bed_ergun/config.toml
 cargo run --release --example fluidized_bed_umf  -- examples/fluidized_bed_umf/config.toml
 cargo run --release --example adaptive_umf_strategy -- examples/adaptive_umf_strategy/config.toml
 cargo run --release --example implicit_added_mass -- examples/implicit_added_mass/config.toml
-cargo run --release --example cfd_ibm_fiber      -- examples/cfd_ibm_fiber/config.toml
+# cfd_ibm_fiber is behind `resolved-ibm`; cargo refuses to run it without the feature.
+# It does not currently build against upstream main — see VALIDATION.md for why.
+cargo run --release --features resolved-ibm --example cfd_ibm_fiber -- examples/cfd_ibm_fiber/config.toml
 ```
 
 ## Validation
