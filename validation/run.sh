@@ -34,7 +34,10 @@ if [ "$MODE" = "full" ]; then
   cargo run --release --example adaptive_umf_strategy -- examples/adaptive_umf_strategy/config.toml
 
   # Resolved DIRT bonded-clump fiber in the gas: Archimedes + Tirado slender-body drag.
-  cargo run --release --example cfd_ibm_fiber -- examples/cfd_ibm_fiber/config.toml
+  # This is the one resolved-IBM gate, so it needs the feature that pulls in the
+  # DIRT bonded-particle deps; without it cargo refuses to run the example at all
+  # (`required-features = ["resolved-ibm"]` in Cargo.toml).
+  cargo run --release --features resolved-ibm --example cfd_ibm_fiber -- examples/cfd_ibm_fiber/config.toml
 fi
 
 echo "=== all dev_couple_dem_cfd validation gates passed (mode=$MODE) ==="

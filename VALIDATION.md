@@ -2,9 +2,33 @@
 
 Every example here is a **coupling** validation: it exercises the DEM↔CFD interphase
 drag seam (`cfd_ibm::coupling`) against a literature reference, with an independent
-closure and a negative control so a passing gate cannot be a tautology. All numbers
-below were reproduced in this repo (release build, sibling path deps). Reproduce with
+closure and a negative control so a passing gate cannot be a tautology. Reproduce with
 `./validation/run.sh` (smoke) or `./validation/run.sh full`.
+
+All numbers below except `cfd_ibm_fiber`'s were re-measured on 2026-11-28 with a release
+build against upstream `main` — soil `3c274b68`, grass `becbc61e`, field, dev_field_efvm
+`f567d547` — resolved purely from the committed git dependencies (there are no sibling
+path deps; an earlier revision of this file claimed otherwise). Every figure reproduced
+to the precision printed here.
+
+**`cfd_ibm_fiber` is currently un-runnable and its numbers below are NOT re-measured.**
+They are carried over from an earlier build and should be treated as unverified. The
+example cannot be compiled against upstream `main` at all, for a dependency-resolution
+reason outside this repo: `dirt` main pins `soil_* = { rev = "aa89792d", version = "0.1.4" }`
+and `grass_* = { rev = "83198be9" }`, but soil main is `0.1.3` (`3c274b68`) and grass main
+is `becbc61e`. Commit `aa89792d` is not an ancestor of soil `main` — it lives only on the
+soil branch `claude/project-thread-dntf7q`. Because dirt's requirement is `version = "0.1.4"`,
+a `[patch]` onto soil main (0.1.3) does not apply to dirt and cargo keeps dirt's own copy,
+leaving two `soil_core` and two `grass_scheduler` in the graph; `dirt_atom::DemAtom` then
+implements the *other* crate's `AtomData` and the example fails to compile. Cargo also
+rejects a same-URL `[patch]` outright ("patches must point to different sources"), and CI
+forbids sibling `path = "../"` deps, so no change confined to this repo can fix it. Patching
+the whole graph up onto dirt's pins *does* unify it and the example compiles — that is how
+the source was verified — but it abandons tracking soil/grass `main`. The fix belongs in
+dirt: track soil main, or get `aa89792d` merged into soil main.
+
+`./validation/run.sh full` therefore fails at the final gate by design rather than
+silently skipping it; the five gates before it pass.
 
 These DEM-CFD validations are in-process `grass_multi` sub-App runs. Remote-transport
 parity for the substrate-neutral `grass_multi` coupling path is exercised upstream in
@@ -94,6 +118,10 @@ implicit-coupling novelty claim.
 | Aitken iterations | 3 | convergence cap | ≤ 8 |
 
 ## cfd_ibm_fiber — resolved bonded-clump immersed body (DIRT ↔ CFD)
+
+> **Unverified.** This gate does not currently build — see the dirt/soil pin skew noted
+> at the top of this file. The table below is carried over from an earlier build and was
+> not re-measured.
 
 A slender fiber built as a **DIRT BPM bonded-sphere chain** immersed in the gas via the
 ghost-cell IBM. Two stages: (1) exact hydrostatic coupling (Archimedes buoyancy), (2)
