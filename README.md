@@ -157,13 +157,18 @@ cargo run --release --example fluidized_bed_umf  -- examples/fluidized_bed_umf/c
 cargo run --release --example adaptive_umf_strategy -- examples/adaptive_umf_strategy/config.toml
 cargo run --release --example implicit_added_mass -- examples/implicit_added_mass/config.toml
 # cfd_ibm_fiber is behind `resolved-ibm`; cargo refuses to run it without the feature.
-# It does not currently build against upstream main — see VALIDATION.md for why.
+# It does not currently build against upstream main — see examples/VALIDATION.md for why.
 cargo run --release --features resolved-ibm --example cfd_ibm_fiber -- examples/cfd_ibm_fiber/config.toml
 ```
 
 ## Validation
 
-See [VALIDATION.md](VALIDATION.md) for the measured-vs-reference results and figures.
+Scientific validation — evidence tier, reference, pass band, current result and an
+honest statement of where each check is weak — is in
+[examples/VALIDATION.md](examples/VALIDATION.md). Numerical convergence, discrete
+conservation, reproducibility, MPI correctness and API contracts are in
+[examples/VERIFICATION.md](examples/VERIFICATION.md). [VALIDATION.md](VALIDATION.md) at
+the repository root is a one-page pointer with the headline table.
 The fluidized-bed gate compares the live DEM-CFD minimum-fluidization velocity
 against Wen & Yu:
 
