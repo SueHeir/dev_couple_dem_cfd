@@ -167,8 +167,9 @@ Scientific validation — evidence tier, reference, pass band, current result an
 honest statement of where each check is weak — is in
 [examples/VALIDATION.md](examples/VALIDATION.md). Numerical convergence, discrete
 conservation, reproducibility, MPI correctness and API contracts are in
-[examples/VERIFICATION.md](examples/VERIFICATION.md). [VALIDATION.md](VALIDATION.md) at
-the repository root is a one-page pointer with the headline table.
+[examples/VERIFICATION.md](examples/VERIFICATION.md). Reproduce the gates with
+`./examples/run.sh` (smoke) or `./examples/run.sh full`; the machine inventory is
+[examples/manifest.toml](examples/manifest.toml).
 The fluidized-bed gate compares the live DEM-CFD minimum-fluidization velocity
 against Wen & Yu:
 

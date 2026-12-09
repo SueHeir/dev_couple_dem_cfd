@@ -67,6 +67,7 @@ impl MeshCfg {
             ng: self.ng,
             bounds_lo: [0.0, 0.0, 0.0],
             bounds_hi,
+            x_edges: None,
             y_edges: None,
             z_edges: None,
         }

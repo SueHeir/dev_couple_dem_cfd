@@ -27,8 +27,8 @@ captured per command, never read off the end of a pipeline:
 | `cargo run --release --example implicit_added_mass -- examples/implicit_added_mass/config.toml` | **0** |
 | `cargo run --release --example adaptive_umf_strategy -- examples/adaptive_umf_strategy/config.toml` | **0** |
 | `cargo run --release --features resolved-ibm --example cfd_ibm_fiber -- …` | **101** |
-| `./validation/run.sh` (smoke) | **0** |
-| `./validation/run.sh full` | **101** |
+| `./examples/run.sh` (smoke) | **0** |
+| `./examples/run.sh full` | **101** |
 | `$BENCH_PYTHON examples/{settling_sphere,fixed_bed_ergun,fluidized_bed_umf,implicit_added_mass,adaptive_umf_strategy}/plot.py` | **0** each |
 | `$BENCH_PYTHON examples/cfd_ibm_fiber/plot.py` | **101** |
 
@@ -393,8 +393,8 @@ this repo can fix it. Full diagnosis in
 
 ### Validation harness
 
-[`validation/run.sh`](../validation/run.sh) and
-[`validation/manifest.toml`](../validation/manifest.toml):
+[`examples/run.sh`](run.sh) and
+[`examples/manifest.toml`](manifest.toml):
 
 | mode | gates | exit |
 |---|---|---|
@@ -463,7 +463,7 @@ FOLLOWUP: test_dem_cfd_seam_stable_id_association — add a test proving the in-
 ```
 
 ```
-FOLLOWUP: ci_dem_cfd_run_validation_gates — extend .github/workflows/ci.yml to run ./validation/run.sh (smoke) on every PR and ./validation/run.sh full on a schedule, add examples/fixed_bed_ergun/config_eps50.toml to validation/manifest.toml and run.sh so the two-porosity epsilon-cubed argument is actually enforced, fix examples/cfd_ibm_fiber/plot.py to pass --features resolved-ibm, gitignore examples/adaptive_umf_strategy/plots/adaptive_umf_strategy.log, and decide explicitly whether to commit a Cargo.lock or add a scheduled resolve-and-build canary against the moving main branches. CI currently runs no physics gate, which is why cfd_ibm_fiber broke unnoticed.
+FOLLOWUP: ci_dem_cfd_run_validation_gates — extend .github/workflows/ci.yml to run ./examples/run.sh (smoke) on every PR and ./examples/run.sh full on a schedule, add examples/fixed_bed_ergun/config_eps50.toml to examples/manifest.toml and examples/run.sh so the two-porosity epsilon-cubed argument is actually enforced, fix examples/cfd_ibm_fiber/plot.py to pass --features resolved-ibm, gitignore examples/adaptive_umf_strategy/plots/adaptive_umf_strategy.log, and decide explicitly whether to commit a Cargo.lock or add a scheduled resolve-and-build canary against the moving main branches. CI currently runs no physics gate, which is why cfd_ibm_fiber broke unnoticed.
 ```
 
 ```

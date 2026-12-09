@@ -6,7 +6,9 @@ published theory, or another solver.
 
 Numerical convergence, discrete conservation, reproducibility, MPI correctness, API
 contracts, and build compatibility are tracked separately in
-[`VERIFICATION.md`](VERIFICATION.md).
+[`VERIFICATION.md`](VERIFICATION.md). Reproduce the gates with `./examples/run.sh`
+(smoke) or `./examples/run.sh full`; the machine inventory is
+[`manifest.toml`](manifest.toml).
 
 The intent is to be useful *and* honest. Each entry states its evidence tier, its
 reference, its pass band, the current result (and whether that result was *run* here or
@@ -61,8 +63,8 @@ directly per command, not inferred from a pipeline:
 | `cargo run --release --example fluidized_bed_umf -- examples/fluidized_bed_umf/config.toml` | **0** |
 | `cargo run --release --example adaptive_umf_strategy -- examples/adaptive_umf_strategy/config.toml` | **0** |
 | `cargo run --release --features resolved-ibm --example cfd_ibm_fiber -- examples/cfd_ibm_fiber/config.toml` | **101** (compile failure) |
-| `./validation/run.sh` (smoke) | **0** |
-| `./validation/run.sh full` | **101** (stops at `cfd_ibm_fiber`) |
+| `./examples/run.sh` (smoke) | **0** |
+| `./examples/run.sh full` | **101** (stops at `cfd_ibm_fiber`) |
 
 Dependency revisions actually resolved for the default-feature build: grass `becbc61e`,
 soil `3c274b68` (0.1.3), field `6c564f2e`, dev_field_efvm `f567d547`. All are plain git
@@ -87,7 +89,7 @@ and CSV in this ledger reproduces byte-for-byte from a live run on this machine.
 **Reference:** Stokes (1851) terminal velocity
 `v_t = (2/9)(ρ_p − ρ_f) g R² / μ`, with the Schiller–Naumann `C_d(1 + 0.15 Re^0.687)`
 correction reported alongside.
-**Harness:** `validation/manifest.toml` id `settling_sphere_stokes`, mode `smoke`.
+**Harness:** `examples/manifest.toml` id `settling_sphere_stokes`, mode `smoke`.
 **Result source:** **run** (exit 0).
 
 A single 30 µm, 2500 kg/m³ glass sphere is released in quiescent air in a
@@ -191,7 +193,7 @@ all five printed digits (`reference::u_mf_balance(180, 1.8, …) = 0.51375`), an
 **Tier:** Correlation-vs-correlation (MacDonald 1979 measured, Ergun 1952 reference).
 **References:** S. Ergun, *Chem. Eng. Prog.* 48(2):89–94 (1952); I. F. MacDonald, M. S.
 El-Sayed, K. Mow, F. A. L. Dullien, *Ind. Eng. Chem. Fundam.* 18(3):199–208 (1979).
-**Harness:** `validation/manifest.toml` id `fixed_bed_ergun`, mode `full`.
+**Harness:** `examples/manifest.toml` id `fixed_bed_ergun`, mode `full`.
 **Result source:** **run** (both configs, exit 0 each).
 
 A static FCC packing of 13 824 × 2 mm spheres fills a 3.64 × 3.64 × 7.28 cm column; air is
@@ -234,7 +236,7 @@ committed figure regenerates byte-identically.*
   Any real (poured, polydisperse, or wall-bounded) packing would make this number
   nonzero, and this gate therefore says nothing about deposition under realistic
   packings. It is the easiest possible case for the binning it is meant to test.
-- **The ε = 0.50 config is not in `validation/manifest.toml` or `validation/run.sh`.**
+- **The ε = 0.50 config is not in `examples/manifest.toml` or `examples/run.sh`.**
   It passes when run by hand (verified above), but no harness or CI path executes it, so
   the porosity-scaling argument its own header comment makes — that matching at two
   porosities is what pins the ε³ reduction — is not actually enforced anywhere. Its
@@ -251,7 +253,7 @@ committed figure regenerates byte-identically.*
 **References:** C. Y. Wen and Y. H. Yu, *AIChE J.* 12(3):610–612 (1966); MacDonald et al.
 (1979); Ergun (1952) as a reported bracket only. Full citations in
 [`fluidized_bed_umf/data/references.md`](fluidized_bed_umf/data/references.md).
-**Harness:** `validation/manifest.toml` id `fluidized_bed_umf`, mode `full`.
+**Harness:** `examples/manifest.toml` id `fluidized_bed_umf`, mode `full`.
 **Result source:** **run** (exit 0).
 
 4096 × 1 mm, 2500 kg/m³ beads (glass/sand, Geldart B) at ε = 0.40 are integrated by
@@ -310,7 +312,7 @@ reference, the 15 % band, and the two negative-control shifts. Latest run: PASS.
 **verification** (see [`VERIFICATION.md`](VERIFICATION.md#macro-coupling-interval-residual-convergence)).
 **Reference:** Wen & Yu (1966), as above;
 [`adaptive_umf_strategy/data/references.md`](adaptive_umf_strategy/data/references.md).
-**Harness:** `validation/manifest.toml` id `adaptive_umf_strategy`, mode `full`.
+**Harness:** `examples/manifest.toml` id `adaptive_umf_strategy`, mode `full`.
 **Result source:** **run** (exit 0).
 
 A reduced 512-bead FCC bed (2 × 2 × 4 mesh, `d/dx = 0.330`, ≈32 beads/cell) runs the same
@@ -365,7 +367,7 @@ byte-identically.*
 **Reference:** M. M. Tirado and J. García de la Torre, slender-body translational
 friction ratio for a rigid rod, `r_theory = 1.2772` at `p = L/d = 5`; Archimedes
 `F = ρ_f g V_union` for the hydrostatic stage.
-**Harness:** `validation/manifest.toml` id `cfd_ibm_fiber`, mode `full`.
+**Harness:** `examples/manifest.toml` id `cfd_ibm_fiber`, mode `full`.
 **Result source:** **carried over from the commit — NOT re-measured. Status: WITHHELD.**
 
 A 5-bead DIRT BPM bonded-sphere chain (`dirt_bond::auto_bond_touching`) is immersed in
@@ -425,7 +427,7 @@ soil `main`).
 
 **Honest read, beyond the build failure.**
 
-- `./validation/run.sh full` exits **101** at this gate by design rather than skipping it
+- `./examples/run.sh full` exits **101** at this gate by design rather than skipping it
   silently. The five gates before it pass. That is the correct fail-closed behaviour, but
   it does mean the only published-theory entry in the ledger is dark.
 - `examples/cfd_ibm_fiber/plot.py` fails for a *second, independent* reason: it invokes

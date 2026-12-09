@@ -174,7 +174,7 @@ fn coupled_parent(
     parent.add_update_system(complete_subapp_step::<CfdNs>(), ImplicitPhase::CompleteCfd);
     parent.add_update_system(
         converge_outer_iter(
-            |w: &Multi| vec![w.expect_read::<Atom>("dem").vel[0][2] as f64],
+            |w: &Multi| vec![w.expect_read::<Atom>("dem").vel[0][2]],
             |w: &Multi, x: &[f64]| {
                 let saved = w.expect_write::<Snapshot<Atom>>("dem").saved.take();
                 if let Some(saved) = saved {
@@ -307,7 +307,7 @@ fn read_particle_vz(parent: &App) -> f64 {
         .resource_cell(std::any::TypeId::of::<Atom>())
         .unwrap()
         .borrow();
-    cell.downcast_ref::<Atom>().unwrap().vel[0][2] as f64
+    cell.downcast_ref::<Atom>().unwrap().vel[0][2]
 }
 
 fn cleanup(parent: &mut App) {

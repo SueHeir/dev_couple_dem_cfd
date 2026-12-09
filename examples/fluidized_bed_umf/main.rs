@@ -247,8 +247,8 @@ fn fluidized_seam_system(
         ];
         // Negative control B: ε²-instead-of-ε³ reduction bug (scale total by 1/ε).
         if mode.corrupt_eps_power {
-            for k in 0..3 {
-                total[k] /= ctx.eps;
+            for component in &mut total {
+                *component /= ctx.eps;
             }
         }
 
@@ -306,7 +306,9 @@ fn main() {
         pack.solid_fraction
     );
     assert!(
-        pack.ncx % meshc.nx == 0 && pack.ncy % meshc.ny == 0 && pack.ncz % meshc.nz == 0,
+        pack.ncx.is_multiple_of(meshc.nx)
+            && pack.ncy.is_multiple_of(meshc.ny)
+            && pack.ncz.is_multiple_of(meshc.nz),
         "mesh {}x{}x{} must divide packing {}x{}x{} evenly",
         meshc.nx, meshc.ny, meshc.nz, pack.ncx, pack.ncy, pack.ncz
     );
@@ -411,9 +413,9 @@ fn main() {
         worst_mom = worst_mom.max(mom0);
 
         // Integrated a_z from rest over settle_steps.
-        reset_bed(&mut parent, &positions);
-        set_seam_mode(&mut parent, mode);
-        set_superficial(&mut parent, [0.0, 0.0, u]);
+        reset_bed(&parent, &positions);
+        set_seam_mode(&parent, mode);
+        set_superficial(&parent, [0.0, 0.0, u]);
         for _ in 0..flow.settle_steps {
             parent.run();
         }
@@ -569,7 +571,7 @@ fn bed_com_vz(parent: &App) -> f64 {
     with_subapp_resource::<Atom>(parent, "dem", |atoms| {
         n = atoms.nlocal() as usize;
         for i in 0..n {
-            sum += atoms.vel[i][2] as f64;
+            sum += atoms.vel[i][2];
         }
     });
     sum / n.max(1) as f64
