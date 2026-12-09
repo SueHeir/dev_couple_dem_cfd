@@ -25,9 +25,9 @@ pub const GRAVITY: Vec3 = [0.0, 0.0, -9.81];
 
 fn gravity(mut atoms: ResMut<Atom>) {
     for i in 0..atoms.nlocal() as usize {
-        atoms.force[i][0] += (atoms.mass[i] as f64 * GRAVITY[0]) as Accum;
-        atoms.force[i][1] += (atoms.mass[i] as f64 * GRAVITY[1]) as Accum;
-        atoms.force[i][2] += (atoms.mass[i] as f64 * GRAVITY[2]) as Accum;
+        atoms.force[i][0] += (atoms.mass[i] * GRAVITY[0]) as Accum;
+        atoms.force[i][1] += (atoms.mass[i] * GRAVITY[1]) as Accum;
+        atoms.force[i][2] += (atoms.mass[i] * GRAVITY[2]) as Accum;
     }
 }
 
@@ -71,6 +71,7 @@ pub fn cfd() -> App {
         ng: 2,
         bounds_lo: [0.0, 0.0, 0.0],
         bounds_hi: [0.01, 0.01, 0.02],
+        x_edges: None,
         y_edges: None,
         z_edges: None,
     };
@@ -102,5 +103,5 @@ pub fn particle_height(parent: &App) -> f64 {
         .resource_cell(TypeId::of::<Atom>())
         .expect("DEM particles")
         .borrow();
-    atoms.downcast_ref::<Atom>().expect("Atom resource").pos[0][2] as f64
+    atoms.downcast_ref::<Atom>().expect("Atom resource").pos[0][2]
 }

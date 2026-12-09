@@ -129,18 +129,13 @@ struct FlowCfg {
     macro_steps: usize,
 }
 
-#[derive(Clone, Deserialize)]
+#[derive(Clone, Default, Deserialize)]
 #[serde(rename_all = "snake_case")]
 enum StrategyKind {
+    #[default]
     FixedExplicit,
     FixedSubcycle,
     ResidualGated,
-}
-
-impl Default for StrategyKind {
-    fn default() -> Self {
-        Self::FixedExplicit
-    }
 }
 
 #[derive(Clone, Deserialize, Default)]
@@ -278,8 +273,8 @@ fn fluidized_seam_system(
         ];
         // Negative control B: ε²-instead-of-ε³ reduction bug (scale total by 1/ε).
         if mode.corrupt_eps_power {
-            for k in 0..3 {
-                total[k] /= ctx.eps;
+            for component in &mut total {
+                *component /= ctx.eps;
             }
         }
 
@@ -388,7 +383,9 @@ fn main() {
         pack.solid_fraction
     );
     assert!(
-        pack.ncx % meshc.nx == 0 && pack.ncy % meshc.ny == 0 && pack.ncz % meshc.nz == 0,
+        pack.ncx.is_multiple_of(meshc.nx)
+            && pack.ncy.is_multiple_of(meshc.ny)
+            && pack.ncz.is_multiple_of(meshc.nz),
         "mesh {}x{}x{} must divide packing {}x{}x{} evenly",
         meshc.nx,
         meshc.ny,
@@ -682,6 +679,7 @@ fn main() {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn run_strategy(
     scfg: &StrategyCfg,
     flow: &FlowCfg,
@@ -827,8 +825,8 @@ fn measure_strategy_sample(
         positions, radius, density, gas, meshc, bounds, eps, gz, dt, u, mode, mass, g, n,
     );
     let mut parent = make_parent(positions, radius, density, gas, meshc, bounds, eps, gz, dt);
-    set_seam_mode(&mut parent, mode);
-    set_superficial(&mut parent, [0.0, 0.0, u]);
+    set_seam_mode(&parent, mode);
+    set_superficial(&parent, [0.0, 0.0, u]);
     for _ in 0..(macro_steps * substeps) {
         parent.run();
     }
@@ -883,8 +881,8 @@ fn rest_net_force(
     n: usize,
 ) -> f64 {
     let mut parent = make_parent(positions, radius, density, gas, meshc, bounds, eps, gz, dt);
-    set_seam_mode(&mut parent, mode);
-    set_superficial(&mut parent, [0.0, 0.0, u]);
+    set_seam_mode(&parent, mode);
+    set_superficial(&parent, [0.0, 0.0, u]);
     export_and_seam(&mut parent);
     let (fluid, ..) = read_result(&parent);
     fluid[2] - mass * g * n as f64
@@ -912,7 +910,7 @@ fn bed_com_vz(parent: &App) -> f64 {
     with_subapp_resource::<Atom>(parent, "dem", |atoms| {
         n = atoms.nlocal() as usize;
         for i in 0..n {
-            sum += atoms.vel[i][2] as f64;
+            sum += atoms.vel[i][2];
         }
     });
     sum / n.max(1) as f64
@@ -920,6 +918,7 @@ fn bed_com_vz(parent: &App) -> f64 {
 
 /// Bisect the superficial velocity where the seam's net bed force (from rest)
 /// crosses zero, for a given (possibly corrupted) seam mode.
+#[allow(clippy::too_many_arguments)]
 fn bisect_umf(
     positions: &[[f64; 3]],
     radius: f64,

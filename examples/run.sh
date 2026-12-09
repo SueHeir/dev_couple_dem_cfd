@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # dev_couple_dem_cfd validation harness — DEM<->CFD interphase-drag couplings.
 #
-#   ./validation/run.sh          # smoke: fast coupling gates (every CI push/PR)
-#   ./validation/run.sh full     # smoke + heavier bed/fiber gates (scheduled / on-demand)
+#   ./examples/run.sh          # smoke: fast coupling gates (every CI push/PR)
+#   ./examples/run.sh full     # smoke + heavier bed/fiber gates (scheduled / on-demand)
 #
 # Each gate checks the live drag seam against a literature reference with an
-# independent closure + a negative control (see VALIDATION.md). Every runnable
+# independent closure + a negative control (see examples/VALIDATION.md). Every runnable
 # example lives under examples/<name>/ (no crate-embedded examples).
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -242,6 +242,7 @@ fn exact_integrator_check(fiber: &Fiber, rho_f: f64, p0: f64, gz: f64) -> ExactC
         ng: 2,
         bounds_lo: [-(ax + m), -(r + m), -(r + m)],
         bounds_hi: [ax + m, r + m, r + m],
+        x_edges: None,
         y_edges: None,
         z_edges: None,
     };
@@ -579,6 +580,7 @@ fn run_orientation(
         ng: meshc.ng,
         bounds_lo: [x_lo, -y_span, -z_span],
         bounds_hi: [x_hi, y_span, z_span],
+        x_edges: None,
         y_edges: None,
         z_edges: None,
     };

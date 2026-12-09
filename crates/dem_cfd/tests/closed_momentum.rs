@@ -6,12 +6,12 @@ use field_core::{FvMesh, UniformMesh, UniformMeshConfig};
 
 fn momentum(mesh: &UniformMesh, state: &CfdState) -> [f64; 3] {
     let mut total = [0.0; 3];
-    for cell in 0..mesh.n_cells_total() {
+    for (cell, u) in state.u.iter().enumerate().take(mesh.n_cells_total()) {
         if mesh.is_local_cell(cell) {
             let volume = mesh.cell_volume(cell);
-            total[0] += state.u[cell].rho_u * volume;
-            total[1] += state.u[cell].rho_v * volume;
-            total[2] += state.u[cell].rho_w * volume;
+            total[0] += u.rho_u * volume;
+            total[1] += u.rho_v * volume;
+            total[2] += u.rho_w * volume;
         }
     }
     total

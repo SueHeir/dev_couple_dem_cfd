@@ -167,6 +167,7 @@ struct BedResult {
 // momentum sink + conservation check) is from `dem_cfd::bed`; the case-specific
 // part is the STATIC (u_p = 0) drag-only force model + its deposition diagnostics.
 
+#[allow(clippy::too_many_arguments)]
 fn fixed_bed_seam_system(
     mesh: Res<UniformMesh>,
     reg: Res<FieldRegistry>,
@@ -230,8 +231,8 @@ fn fixed_bed_seam_system(
     }
     // Negative control: corrupt the reduction with the ε²-instead-of-ε³ bug.
     if mode.corrupt_eps_power {
-        for k in 0..3 {
-            f_total[k] /= eps_bed;
+        for component in &mut f_total {
+            *component /= eps_bed;
         }
     }
     result.f_total = f_total;
@@ -321,7 +322,9 @@ fn main() {
     );
     // The gas mesh must tile the packing evenly and be COARSER than the particles.
     assert!(
-        pack.ncx % meshc.nx == 0 && pack.ncy % meshc.ny == 0 && pack.ncz % meshc.nz == 0,
+        pack.ncx.is_multiple_of(meshc.nx)
+            && pack.ncy.is_multiple_of(meshc.ny)
+            && pack.ncz.is_multiple_of(meshc.nz),
         "mesh {}x{}x{} must divide packing {}x{}x{} evenly",
         meshc.nx, meshc.ny, meshc.nz, pack.ncx, pack.ncy, pack.ncz
     );
@@ -509,14 +512,14 @@ fn export_kinematics(world: Multi) {
     if set.particles.len() == n {
         return; // static packing — export once
     }
-    let radius = atoms.cutoff_radius.first().copied().unwrap_or(0.0) as f64;
+    let radius = atoms.cutoff_radius.first().copied().unwrap_or(0.0);
     set.particles.clear();
     for i in 0..n {
         set.particles.push(ParticleKinematics {
             center: [
-                atoms.pos[i][0] as f64,
-                atoms.pos[i][1] as f64,
-                atoms.pos[i][2] as f64,
+                atoms.pos[i][0],
+                atoms.pos[i][1],
+                atoms.pos[i][2],
             ],
             velocity: [0.0; 3],
             radius,

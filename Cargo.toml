@@ -27,8 +27,8 @@ members = ["crates/dem_cfd"]
 # That single source is the git dependency below: every substrate is taken from
 # `branch = "main"` of its own repo, and `cfd_*` reaches grass/soil/field through
 # those same URLs, so cargo unifies the default-feature graph on its own. There
-# is deliberately no [patch] and no sibling `path = "../..."` dep — CI rejects
-# the latter (.github/workflows/ci.yml greps for `path = "../`) so a green build
+# is deliberately no [patch] and no relative sibling path dep — CI rejects
+# sibling path deps (.github/workflows/ci.yml greps Cargo.toml for them) so a green build
 # here can never rest on an uncommitted local checkout.
 # Declared once here so crates/dem_cfd and the example host agree on every source.
 #
@@ -42,30 +42,30 @@ members = ["crates/dem_cfd"]
 # `DemAtom` then implements the *other* crate's `AtomData` and `cfd_ibm_fiber`
 # fails to compile. Patching the whole graph UP to dirt's revs would resolve,
 # but it abandons tracking soil/grass main. The fix belongs in dirt (track soil
-# main, or get aa89792d merged into it) — see VALIDATION.md.
+# main, or get aa89792d merged into it) — see examples/VALIDATION.md.
 # ---------------------------------------------------------------------------
 [workspace.dependencies]
 # The reusable unresolved DEM<->CFD coupling layer.
 dem_cfd = { path = "crates/dem_cfd" }
 # CFD side (dev_field_efvm).
-cfd_eos      = { git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
-cfd_ibm      = { git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
-cfd_solver   = { git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
-cfd_state    = { git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
-cfd_boundary = { git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
+cfd_eos      = { package = "field_efvm_eos",      git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
+cfd_ibm      = { package = "field_efvm_ibm",      git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
+cfd_solver   = { package = "field_efvm_solver",   git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
+cfd_state    = { package = "field_efvm_state",    git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
+cfd_boundary = { package = "field_efvm_boundary", git = "https://github.com/SueHeir/dev_field_efvm.git", branch = "main" }
 # DEM side (SOIL particles + Verlet integrator).
-soil_core   = { git = "https://github.com/SueHeir/soil.git", branch = "main", default-features = false, features = ["precision-double"] }
-soil_verlet = { git = "https://github.com/SueHeir/soil.git", branch = "main", default-features = false, features = ["precision-double"] }
+soil_core   = { git = "https://github.com/SueHeir/soil.git", rev = "7316cc8bd9f1ad3573a7ac89b972689e46bd0bc0", default-features = false, features = ["precision-double"] }
+soil_verlet = { git = "https://github.com/SueHeir/soil.git", rev = "7316cc8bd9f1ad3573a7ac89b972689e46bd0bc0", default-features = false, features = ["precision-double"] }
 # DEM side (dirt bonded-particle model) — the resolved-IBM fiber example only.
 dirt_bond = { git = "https://github.com/SueHeir/dirt.git", branch = "main", default-features = false, features = ["precision-double"] }
 dirt_atom = { git = "https://github.com/SueHeir/dirt.git", branch = "main", default-features = false, features = ["precision-double"] }
-# Shared substrates + framework (the single source everything must agree on).
-field_core      = { git = "https://github.com/SueHeir/field.git", branch = "main" }
-grass_app       = { git = "https://github.com/SueHeir/grass.git", branch = "main" }
-grass_io        = { git = "https://github.com/SueHeir/grass.git", branch = "main" }
-grass_multi     = { git = "https://github.com/SueHeir/grass.git", branch = "main" }
-grass_mpi       = { git = "https://github.com/SueHeir/grass.git", branch = "main" }
-grass_scheduler = { git = "https://github.com/SueHeir/grass.git", branch = "main" }
+# Shared substrates + framework (pinned to match dev_field_efvm/soil/dirt so every crate unifies to one copy).
+field_core      = { git = "https://github.com/SueHeir/field.git", rev = "5c26fda8478ada20ab5886fe33b02f2cd82faca5" }
+grass_app       = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
+grass_io        = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
+grass_multi     = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
+grass_mpi       = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
+grass_scheduler = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
 serde = { version = "1", features = ["derive"] }
 
 [[example]]

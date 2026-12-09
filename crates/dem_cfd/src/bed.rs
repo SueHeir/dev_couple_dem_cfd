@@ -75,14 +75,14 @@ pub fn deposit_bed_void_fraction(
 /// cell, leaving ρ untouched. `u_g = U/ε_bed` is the pore-scale velocity the drag
 /// closure sees.
 pub fn impose_interstitial_velocity(mesh: &UniformMesh, state: &mut CfdState, u_g: [f64; 3]) {
-    for c in 0..mesh.n_cells_total() {
+    for (c, cell) in state.u.iter_mut().enumerate().take(mesh.n_cells_total()) {
         if !mesh.is_local_cell(c) {
             continue;
         }
-        let rho = state.u[c].rho;
-        state.u[c].rho_u = rho * u_g[0];
-        state.u[c].rho_v = rho * u_g[1];
-        state.u[c].rho_w = rho * u_g[2];
+        let rho = cell.rho;
+        cell.rho_u = rho * u_g[0];
+        cell.rho_v = rho * u_g[1];
+        cell.rho_w = rho * u_g[2];
     }
 }
 
@@ -97,22 +97,22 @@ pub fn momentum_sink_and_check(
     dt: f64,
 ) -> f64 {
     let mut m0 = [0.0f64; 3];
-    for c in 0..mesh.n_cells_total() {
+    for (c, cell) in state.u.iter().enumerate().take(mesh.n_cells_total()) {
         if mesh.is_local_cell(c) {
             let v = mesh.cell_volume(c);
-            m0[0] += state.u[c].rho_u * v;
-            m0[1] += state.u[c].rho_v * v;
-            m0[2] += state.u[c].rho_w * v;
+            m0[0] += cell.rho_u * v;
+            m0[1] += cell.rho_v * v;
+            m0[2] += cell.rho_w * v;
         }
     }
     coupling::apply_momentum_sink(mesh, state, particles, drag_on_particle, dt);
     let mut m1 = [0.0f64; 3];
-    for c in 0..mesh.n_cells_total() {
+    for (c, cell) in state.u.iter().enumerate().take(mesh.n_cells_total()) {
         if mesh.is_local_cell(c) {
             let v = mesh.cell_volume(c);
-            m1[0] += state.u[c].rho_u * v;
-            m1[1] += state.u[c].rho_v * v;
-            m1[2] += state.u[c].rho_w * v;
+            m1[0] += cell.rho_u * v;
+            m1[1] += cell.rho_v * v;
+            m1[2] += cell.rho_w * v;
         }
     }
     let (mut dn, mut sc) = (0.0f64, 0.0f64);

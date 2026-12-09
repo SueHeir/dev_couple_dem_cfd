@@ -477,6 +477,16 @@ pub fn read_subapp_resource<T: Copy + 'static>(parent: &App, sub: &str) -> T {
     *cell.downcast_ref::<T>().unwrap()
 }
 
+/// Set the imposed superficial velocity on the `cfd` sub-App.
+pub fn set_superficial(parent: &App, u: Vec3) {
+    with_subapp_resource::<Superficial>(parent, "cfd", |s| s.u = u);
+}
+
+/// Set the seam mode on the `cfd` sub-App.
+pub fn set_seam_mode(parent: &App, mode: SeamMode) {
+    with_subapp_resource::<SeamCtx>(parent, "cfd", |c| c.mode = mode);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -512,14 +522,4 @@ mod tests {
             .borrow();
         assert_eq!(forces.downcast_ref::<FluidForces>().unwrap().f, expected);
     }
-}
-
-/// Set the imposed superficial velocity on the `cfd` sub-App.
-pub fn set_superficial(parent: &App, u: Vec3) {
-    with_subapp_resource::<Superficial>(parent, "cfd", |s| s.u = u);
-}
-
-/// Set the seam mode on the `cfd` sub-App.
-pub fn set_seam_mode(parent: &App, mode: SeamMode) {
-    with_subapp_resource::<SeamCtx>(parent, "cfd", |c| c.mode = mode);
 }

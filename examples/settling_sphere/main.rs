@@ -386,9 +386,9 @@ fn read_particle(parent: &App) -> (f64, f64, Vec3) {
     let atom_cell = dem.resource_cell(TypeId::of::<Atom>()).unwrap().borrow();
     let atoms = atom_cell.downcast_ref::<Atom>().unwrap();
     let v = [
-        atoms.vel[0][0] as f64,
-        atoms.vel[0][1] as f64,
-        atoms.vel[0][2] as f64,
+        atoms.vel[0][0],
+        atoms.vel[0][1],
+        atoms.vel[0][2],
     ];
     let vz = v[2];
     let speed = (v[0] * v[0] + v[1] * v[1] + v[2] * v[2]).sqrt();
@@ -467,12 +467,11 @@ fn read_momentum(parent: &App) -> (Vec3, Vec3) {
     let mesh = mesh_cell.downcast_ref::<UniformMesh>().unwrap();
     let state = reg.expect::<CfdState>("CfdState");
     let mut mom = [0.0f64; 3];
-    for c in 0..mesh.n_cells_total() {
+    for (c, u) in state.u.iter().enumerate().take(mesh.n_cells_total()) {
         if !mesh.is_local_cell(c) {
             continue;
         }
         let v = mesh.cell_volume(c);
-        let u = &state.u[c];
         mom[0] += u.rho_u * v;
         mom[1] += u.rho_v * v;
         mom[2] += u.rho_w * v;
