@@ -246,6 +246,7 @@ fn every_grain_gets_its_own_force_on_1_2_and_4_ranks() {
             run(grid) > 20,
             "SOIL must reorder its rows during this test"
         );
+        soil_core::finalize_mpi();
         return;
     }
     for ranks in ["1", "2", "4"] {
