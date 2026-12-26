@@ -44,7 +44,6 @@ ng = 2
 
 [solver]
 cfl = 0.3
-muscl = false
 
 [sponge]
 sigma = 2.0e4           # downstream freestream-absorber rate [1/s]
