@@ -46,6 +46,7 @@ cfd_state    = { package = "field_efvm_state",    git = "https://github.com/SueH
 cfd_boundary = { package = "field_efvm_boundary", git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "ddccf51b7f8f28f4b57b5e7b120b2b8afb5a43ad" }
 # DEM side (SOIL particles + Verlet integrator).
 soil_core   = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37", default-features = false, features = ["precision-double"] }
+soil_derive = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37" }
 soil_verlet = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37", default-features = false, features = ["precision-double"] }
 # DEM side (dirt bonded-particle model) — the resolved-IBM fiber example only.
 dirt_bond = { git = "https://github.com/SueHeir/dirt.git", rev = "337eec8e470a1c1d455d7431293a941055b9ffea", default-features = false, features = ["precision-double"] }

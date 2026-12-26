@@ -16,6 +16,7 @@ grass_app.workspace = true
 grass_multi.workspace = true
 grass_scheduler.workspace = true
 soil_core.workspace = true
+soil_derive.workspace = true
 soil_verlet.workspace = true
 serde.workspace = true
 
@@ -24,7 +25,7 @@ cfd_boundary.workspace = true
 
 [features]
 default = []
-mpi-routing = ["grass_multi/mpi", "field_core/mpi_backend", "dep:grass_mpi"]
+mpi-routing = ["grass_multi/mpi", "field_core/mpi_backend", "soil_core/mpi_backend", "dep:grass_mpi"]
 
 [dependencies.grass_mpi]
 workspace = true

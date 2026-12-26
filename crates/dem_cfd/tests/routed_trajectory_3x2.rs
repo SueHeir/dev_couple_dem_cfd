@@ -281,8 +281,8 @@ fn apply_forces(app: &App, incoming: &[grass_multi::ReceivedPayload], prime_verl
         })
         .collect();
     drop(atoms);
-    borrow_mut::<FluidForces>(app, |fluid| {
-        fluid.f.clone_from(&ordered);
+    borrow_mut::<AtomDataRegistry>(app, |registry| {
+        registry.expect_mut::<FluidForces>("fluid force column").f.clone_from(&ordered);
     });
     if prime_verlet {
         borrow_mut::<Atom>(app, |atoms| {

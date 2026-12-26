@@ -5,6 +5,7 @@
 //! and, if its topology differs (e.g. a static packed bed), its own schedule.
 
 use std::any::TypeId;
+use std::collections::HashMap;
 
 use cfd_eos::{Eos, EosResource, IdealGas, Viscosity};
 use cfd_ibm::coupling::{
@@ -18,12 +19,16 @@ use field_core::{
 };
 use grass_app::prelude::*;
 use grass_multi::{
-    namespace, tick_n_times, tick_subapp, Multi, MultiAppExt, MultiRes, MultiResMut,
-    OuterIterStopPlugin, SubApps,
+    namespace, tick_n_times, tick_subapp, Multi, MultiAppExt, MultiRes, OuterIterStopPlugin,
+    SubApps,
 };
 use grass_scheduler::prelude::*;
 use grass_scheduler::{Res, ResMut};
-use soil_core::{Accum, Atom, AtomDataRegistry, ParticleSimScheduleSet, ParticleStore, Real};
+use soil_core::{
+    register_atom_data_in_app, Accum, Atom, AtomDataRegistry, ParticleSimScheduleSet, ParticleStore,
+    Real,
+};
+use soil_derive::AtomData;
 use soil_verlet::VelocityVerletPlugin;
 
 use crate::config::GasCfg;
@@ -34,11 +39,30 @@ pub const R_GAS: f64 = 287.058;
 
 // ─── Seam resources shared across the namespace boundary ─────────────────────
 
-/// Per-particle total fluid force (drag + optional ∇P buoyancy + hydrostatic),
-/// FIELD→SOIL.
-#[derive(Clone, Debug, Default)]
+/// Total fluid force on each grain (drag + optional ∇P buoyancy + hydrostatic), FIELD→SOIL.
+///
+/// A SOIL column, so a force stays with its grain through sorting, migration and removal. A
+/// grain inserted after the exchange has none until the next one.
+#[derive(Clone, Debug, Default, AtomData)]
 pub struct FluidForces {
-    pub f: Vec<Vec3>,
+    pub f: Vec<[f64; 3]>,
+}
+
+/// Tags of the grains last exported to the gas, in the order of the [`ParticleSet`].
+#[derive(Clone, Debug, Default)]
+pub struct ExportedGrains {
+    pub tag: Vec<u32>,
+}
+
+/// Give a DEM sub-App the [`FluidForces`] column and [`ExportedGrains`], unless it has them.
+pub fn install_fluid_forces(dem: &mut App) {
+    let installed = dem
+        .get_resource_ref::<AtomDataRegistry>()
+        .is_some_and(|registry| registry.get::<FluidForces>().is_some());
+    if !installed {
+        register_atom_data_in_app(dem, FluidForces::default());
+        dem.add_resource(ExportedGrains::default());
+    }
 }
 
 /// Body acceleration (gravity) applied to the bed atoms on the SOIL side.
@@ -111,11 +135,16 @@ pub fn build_cfd_base(gas: &GasCfg, mesh_cfg: UniformMeshConfig, ctx: SeamCtx) -
 // Casts bridge soil's precision-generic `Real` to the CFD side's fixed `f64`;
 // they are no-ops only under the `precision-double` build this coupling pins.
 #[allow(clippy::unnecessary_cast)]
-pub fn bed_force(mut atoms: ResMut<Atom>, ff: Res<FluidForces>, body: Res<BodyAccel>) {
+pub fn bed_force(
+    mut atoms: ResMut<Atom>,
+    registry: Res<AtomDataRegistry>,
+    body: Res<BodyAccel>,
+) {
+    let fluid = registry.expect::<FluidForces>("bed_force: call install_fluid_forces first");
     let n = atoms.nlocal() as usize;
     for i in 0..n {
         let m = atoms.mass[i] as f64;
-        let f = ff.f.get(i).copied().unwrap_or([0.0; 3]);
+        let f = fluid.f[i];
         atoms.force[i] = [
             (m * body.g[0] + f[0]) as _,
             (m * body.g[1] + f[1]) as _,
@@ -126,9 +155,10 @@ pub fn bed_force(mut atoms: ResMut<Atom>, ff: Res<FluidForces>, body: Res<BodyAc
 
 /// Add the imported fluid force to whatever forces the standalone DEM solver
 /// already computes (gravity, contacts, bonds, constraints, ...).
-pub fn add_fluid_force(mut atoms: ResMut<Atom>, ff: Res<FluidForces>) {
+pub fn add_fluid_force(mut atoms: ResMut<Atom>, registry: Res<AtomDataRegistry>) {
+    let fluid = registry.expect::<FluidForces>("add_fluid_force: call install_fluid_forces first");
     for i in 0..atoms.nlocal() as usize {
-        let f = ff.f.get(i).copied().unwrap_or([0.0; 3]);
+        let f = fluid.f[i];
         atoms.force[i][0] += f[0] as Accum;
         atoms.force[i][1] += f[1] as Accum;
         atoms.force[i][2] += f[2] as Accum;
@@ -253,7 +283,7 @@ pub fn build_soil_bed(positions: &[[f64; 3]], radius: f64, density: f64, gz: f64
     let mut app = App::new();
     app.add_resource(atoms);
     app.add_resource(registry);
-    app.add_resource(FluidForces::default());
+    install_fluid_forces(&mut app);
     app.add_resource(BodyAccel { g: [0.0, 0.0, gz] });
     app.add_update_system(bed_force, ParticleSimScheduleSet::Force);
     app.add_plugins(VelocityVerletPlugin::new());
@@ -299,6 +329,9 @@ impl ScheduleSet for CouplePhase {
 pub fn export_kinematics(world: Multi, spec: Res<ParticleSpec>) {
     let atoms = world.expect_read::<Atom>("dem");
     let n = atoms.nlocal() as usize;
+    let mut exported = world.expect_write::<ExportedGrains>("dem");
+    exported.tag.clear();
+    exported.tag.extend_from_slice(&atoms.tag[..n]);
     let mut set = world.expect_write::<ParticleSet>("cfd");
     set.particles.clear();
     for i in 0..n {
@@ -318,12 +351,36 @@ pub fn export_kinematics(world: Multi, spec: Res<ParticleSpec>) {
     }
 }
 
-/// FIELD→SOIL: copy the per-particle total fluid force back to the bed.
+/// Give each grain the force computed for its tag, and none to a grain that was not exported.
+fn hand_over_forces(
+    forces: &InterphaseForces,
+    exported: &ExportedGrains,
+    atoms: &Atom,
+    registry: &AtomDataRegistry,
+) {
+    let forces = &forces.force;
+    assert_eq!(forces.len(), exported.tag.len(), "the gas must return one force per grain");
+    let mut fluid = registry.expect_mut::<FluidForces>("call install_fluid_forces first");
+    let tags = &atoms.tag[..atoms.nlocal() as usize];
+    if tags == exported.tag.as_slice() {
+        fluid.f[..tags.len()].copy_from_slice(forces);
+        return;
+    }
+    let by_tag: HashMap<u32, Vec3> = exported.tag.iter().copied().zip(forces.iter().copied()).collect();
+    assert_eq!(by_tag.len(), forces.len(), "grains need unique tags to receive their forces");
+    for (f, tag) in fluid.f.iter_mut().zip(tags) {
+        *f = by_tag.get(tag).copied().unwrap_or_default();
+    }
+}
+
+/// FIELD→SOIL: hand each grain its total fluid force, matched by tag.
 pub fn import_force(world: Multi) {
-    let forces = world.expect_read::<InterphaseForces>("cfd");
-    let v = forces.force.clone();
-    drop(forces);
-    world.expect_write::<FluidForces>("dem").f = v;
+    hand_over_forces(
+        &world.expect_read::<InterphaseForces>("cfd"),
+        &world.expect_read::<ExportedGrains>("dem"),
+        &world.expect_read::<Atom>("dem"),
+        &world.expect_read::<AtomDataRegistry>("dem"),
+    );
 }
 
 /// Typed parent-owned FIELD→SOIL force handoff.
@@ -335,9 +392,11 @@ pub fn import_force(world: Multi) {
 /// order explicit and avoids cross-App access from inside a child scheduler.
 pub fn import_force_typed(
     forces: MultiRes<InterphaseForces, CfdNs>,
-    mut fluid_forces: MultiResMut<FluidForces, DemNs>,
+    exported: MultiRes<ExportedGrains, DemNs>,
+    atoms: MultiRes<Atom, DemNs>,
+    registry: MultiRes<AtomDataRegistry, DemNs>,
 ) {
-    fluid_forces.f.clone_from(&forces.force);
+    hand_over_forces(&forces, &exported, &atoms, &registry);
 }
 
 /// The standard dynamic unresolved DEM↔CFD coupling loop.
@@ -407,7 +466,7 @@ impl Plugin for DemCfdCouplingPlugin {
             mode: SeamMode::default(),
         };
         app.configure_subapp("dem", |dem| {
-            dem.add_resource(FluidForces::default());
+            install_fluid_forces(dem);
             dem.add_update_system(add_fluid_force, ParticleSimScheduleSet::Force);
         });
         app.configure_subapp("cfd", |cfd| {
@@ -493,14 +552,14 @@ mod tests {
 
     #[test]
     fn parent_imports_force_after_typed_cfd_tick() {
-        let expected = vec![[1.0, -2.0, 3.5], [4.0, 5.0, -6.0]];
+        let expected = [[4.0, 5.0, -6.0], [1.0, -2.0, 3.5], [0.0; 3]];
 
         fn publish_in_output(mut forces: ResMut<InterphaseForces>) {
             forces.force = vec![[1.0, -2.0, 3.5], [4.0, 5.0, -6.0]];
         }
 
-        let mut dem = App::new();
-        dem.add_resource(FluidForces::default());
+        let mut dem = build_soil_bed(&[[0.0; 3]; 3], 1.0, 1.0, 0.0, 1.0);
+        dem.add_resource(ExportedGrains { tag: vec![1, 0] });
 
         let mut cfd = App::new();
         cfd.add_resource(InterphaseForces::default());
@@ -516,10 +575,11 @@ mod tests {
 
         let subs = parent.get_resource_ref::<SubApps>().unwrap();
         let dem = subs.find("dem").unwrap();
-        let forces = dem
-            .resource_cell(TypeId::of::<FluidForces>())
+        let registry = dem
+            .resource_cell(TypeId::of::<AtomDataRegistry>())
             .unwrap()
             .borrow();
-        assert_eq!(forces.downcast_ref::<FluidForces>().unwrap().f, expected);
+        let registry = registry.downcast_ref::<AtomDataRegistry>().unwrap();
+        assert_eq!(registry.expect::<FluidForces>("column").f, expected);
     }
 }

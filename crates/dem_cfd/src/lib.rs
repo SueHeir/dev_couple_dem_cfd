@@ -46,6 +46,6 @@ pub mod prelude {
         import_force_typed, push_equal_spheres, read_subapp_resource, set_seam_mode,
         set_superficial, with_subapp_resource, BodyAccel, CfdNs, CouplePhase, DemCfdCouplingPlugin,
         DemNs,
-        FluidForces, ParticleSpec, SeamCtx, Superficial, R_GAS,
+        install_fluid_forces, ExportedGrains, FluidForces, ParticleSpec, SeamCtx, Superficial, R_GAS,
     };
 }
