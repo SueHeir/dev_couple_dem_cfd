@@ -322,6 +322,11 @@ impl ScheduleSet for CouplePhase {
     }
 }
 
+/// Run the DEM setup before the first export, so that grains made there are exported too.
+pub fn prepare_dem(mut subs: ResMut<SubApps>) {
+    subs.prepare("dem");
+}
+
 /// SOIL→FIELD: hand the (moving) bed kinematics across each step.
 // Casts bridge soil's precision-generic `Real` to the CFD side's fixed `f64`;
 // they are no-ops only under the `precision-double` build this coupling pins.
@@ -478,6 +483,7 @@ impl Plugin for DemCfdCouplingPlugin {
         app.add_resource(ParticleSpec {
             radius: self.particle_radius,
         });
+        app.add_update_system(prepare_dem.before(export_kinematics), CouplePhase::Export);
         app.add_update_system(export_kinematics, CouplePhase::Export);
         app.add_update_system(tick_n_times::<CfdNs>(1), CouplePhase::TickCfd);
         app.add_update_system(import_force_typed, CouplePhase::Import);
@@ -507,6 +513,7 @@ pub fn couple_two_way(soil: App, cfd: App, radius: f64) -> App {
     // Manual drivers own their loop and cleanup, so wire only the four phases
     // here. New self-driving examples should prefer DemCfdCouplingPlugin.
     parent.add_resource(ParticleSpec { radius });
+    parent.add_update_system(prepare_dem.before(export_kinematics), CouplePhase::Export);
     parent.add_update_system(export_kinematics, CouplePhase::Export);
     parent.add_update_system(tick_subapp("cfd", 1), CouplePhase::TickCfd);
     parent.add_update_system(import_force, CouplePhase::Import);
