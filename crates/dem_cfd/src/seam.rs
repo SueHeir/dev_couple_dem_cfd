@@ -191,17 +191,17 @@ fn place_in_gas(mesh: &UniformMesh, wraps: [bool; 3], centre: Vec3) -> Option<Ve
             continue;
         }
         let at_domain_edge = if x < lo { position[a] == 0 } else { position[a] + 1 >= ranks[a] };
+        // SOIL and FIELD compute the planes between ranks differently.
+        let round_off = 1.0e-9 * (hi - lo) / n as f64;
         if wraps[a] && ranks[a] <= 1 {
             let wrapped = lo + (x - lo).rem_euclid(hi - lo);
             place[a] = if wrapped < hi { wrapped } else { lo };
+        } else if x >= lo - round_off && x <= hi + round_off {
+            place[a] = x.clamp(lo, hi.next_down());
         } else if wraps[a] || !at_domain_edge {
             on_other_rank = true;
         } else {
-            let round_off = 1.0e-9 * (hi - lo) / n as f64;
-            if x < lo - round_off || x > hi + round_off {
-                return None;
-            }
-            place[a] = x.clamp(lo, hi);
+            return None;
         }
     }
     assert!(
@@ -674,6 +674,40 @@ pub fn set_seam_mode(parent: &App, mode: SeamMode) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Grains on the planes between ranks and on the outer edges, placed as SOIL computes them.
+    #[test]
+    fn a_grain_on_a_rank_plane_has_gas_on_the_rank_that_owns_it() {
+        for ranks in 2..=4_i32 {
+            for (cells, tenths) in (1..=6).flat_map(|c| (1..=40).map(move |t| (c, t))) {
+                let length = 0.0001 * f64::from(tenths) * 7.5;
+                let mesh = |rank| {
+                    let config = UniformMeshConfig {
+                        nx: 2 * cells * ranks as usize,
+                        ny: 2,
+                        nz: 2,
+                        ng: 1,
+                        bounds_lo: [0.0; 3],
+                        bounds_hi: [length, 1.0, 1.0],
+                        ..Default::default()
+                    };
+                    UniformMesh::from_config_decomposed(&config, [ranks, 1, 1], [rank, 0, 0])
+                };
+                let part = length / f64::from(ranks);
+                for rank in 0..ranks {
+                    let low = part * f64::from(rank);
+                    let high = if rank + 1 == ranks { length } else { part * f64::from(rank + 1) };
+                    for x in [low, high.next_down()] {
+                        for wraps in [[false; 3], [true, false, false]] {
+                            let place = place_in_gas(&mesh(rank), wraps, [x, 0.3, 0.3]);
+                            let place = place.expect("inside the domain")[0];
+                            assert!((place - x).abs() < 1e-9 * length, "{place} is not {x}");
+                        }
+                    }
+                }
+            }
+        }
+    }
 
     #[test]
     fn parent_imports_force_after_typed_cfd_tick() {
