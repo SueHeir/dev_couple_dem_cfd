@@ -243,8 +243,9 @@ fn gas_energy(app: &App) -> f64 {
         .sum()
 }
 
-/// Kinetic energy the bead lost and total energy the gas gained in 10 ms of flight.
-fn energy_budget(dt: f64) -> [f64; 2] {
+/// Kinetic energy the bead lost in 10 ms of flight, the same after the half kick that velocity
+/// Verlet still owes it for the last force, and the total energy the gas gained.
+fn energy_budget(dt: f64) -> [f64; 3] {
     let speed = 0.5;
     let mut dem = dem([0.004, 0.004, 0.002], [0.0, 0.0, speed]);
     dem.add_setup_system(
@@ -252,20 +253,24 @@ fn energy_budget(dt: f64) -> [f64; 2] {
         ScheduleSetupSet::PostSetup,
     );
     let app = run(dem, gas([0.0; 3]), (0.01 / dt).round() as u32, dt, [0.0; 3]);
-    let mut lost = 0.0;
+    let mut lost = [0.0; 2];
     with_subapp_resource::<Atom>(&app, "dem", |atoms| {
-        lost = 0.5 * atoms.mass[0] * (speed.powi(2) - atoms.vel[0][2].powi(2));
+        let (m, v) = (atoms.mass[0], atoms.vel[0][2]);
+        let kicked = v + 0.5 * dt * atoms.force[0][2] / m;
+        lost = [v, kicked].map(|v| 0.5 * m * (speed.powi(2) - v.powi(2)));
     });
-    [lost, gas_energy(&app)]
+    [lost[0], lost[1], gas_energy(&app)]
 }
 
 #[test]
 fn the_gas_gains_the_energy_the_grain_loses() {
     let left_over = [1.0e-4, 0.5e-4, 0.25e-4].map(|dt| {
-        let [lost, gained] = energy_budget(dt);
+        let [lost, kicked, gained] = energy_budget(dt);
         let left_over = (lost - gained) / lost;
-        println!("dt {dt:.2e}: grain lost {lost:.6e} J, gas gained {gained:.6e} J, left over {left_over:.3e}");
+        let after_kick = (kicked - gained) / lost;
+        println!("dt {dt:.2e}: grain lost {lost:.6e} J, gas gained {gained:.6e} J, left over {left_over:.3e}, {after_kick:.3e} after the half kick");
         assert!(lost > 0.0);
+        assert!(after_kick.abs() < 0.05 * left_over.abs());
         left_over.abs()
     });
     assert!(left_over[0] < 0.01, "{left_over:?}");

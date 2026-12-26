@@ -161,31 +161,39 @@ output labels them as such.
 
 ### Exchange between grains and gas
 
-[`crates/dem_cfd/tests/exchange.rs`](../crates/dem_cfd/tests/exchange.rs) and
-[`force_follows_grain.rs`](../crates/dem_cfd/tests/force_follows_grain.rs) — **run** on
-2026-12-26, PASS.
+[`exchange.rs`](../crates/dem_cfd/tests/exchange.rs),
+[`force_follows_grain.rs`](../crates/dem_cfd/tests/force_follows_grain.rs),
+[`rank_boundary.rs`](../crates/dem_cfd/tests/rank_boundary.rs) and
+[`restart.rs`](../crates/dem_cfd/tests/restart.rs) — **run** on 2026-12-26, PASS.
 
 | check | result |
 |---|---|
 | each force reaches its grain while SOIL sorts, migrates, inserts and removes rows | 24 grains follow the same grains integrated alone on 1, 2 and 4 ranks |
 | a grain outside the gas domain | no force on the grain and no reaction on the gas |
 | a grain past a periodic side | meets the gas of the other side |
-| a grain over the gas of another rank | stops the run |
+| a grain on the plane between two ranks, or on a split periodic edge | runs on 1, 2 and 4 ranks; momentum closes |
+| a grain over the gas of another rank | stops the run and names the likely causes |
 | coupling, DEM and gas time steps differ | stops the run |
+| a restart file written without the coupling, or with it | loads in either kind of run |
 
 The gas also changes by the work `-F·v dt` done on the grains. For one grain in a closed box:
 
-| time step | kinetic energy the grain lost | energy the gas gained | left over |
-|---|---|---|---|
-| 1.0e-4 s | 1.12791e-9 J | 1.13372e-9 J | -0.52 % |
-| 5.0e-5 s | 1.13025e-9 J | 1.13314e-9 J | -0.26 % |
-| 2.5e-5 s | 1.13141e-9 J | 1.13285e-9 J | -0.13 % |
+| time step | kinetic energy the grain lost | energy the gas gained | left over | after the pending half kick |
+|---|---|---|---|---|
+| 1.0e-4 s | 1.12541e-9 J | 1.13073e-9 J | -0.47 % | -3.5e-5 |
+| 5.0e-5 s | 1.12652e-9 J | 1.12916e-9 J | -0.24 % | -1.7e-5 |
+| 2.5e-5 s | 1.12706e-9 J | 1.12838e-9 J | -0.12 % | -8.7e-6 |
 
-**Honest read.** The energy closes to first order in the time step, not exactly, because the
-force is evaluated once per exchange. The buoyancy force on a grain has no reaction on the
-gas, which feels no gravity here. On the pinned dev_field_efvm the full exchange still
-depends on the number of ranks, because a grain near a cell face or a rank seam can be
-charged to the wrong cell.
+**Honest read.** Over 99 % of what is left over in this still gas is the last half kick of
+velocity Verlet: the gas has already lost that work, and the grain receives it at the start of
+the next step. It does not grow with run time. The rest does: each step adds `F² dt² / 2m`,
+because the work uses the velocity before the kick. Both are first order in the time step. The
+buoyancy force on a grain has no reaction on the gas, which feels no gravity here.
+
+Runs on different numbers of ranks agree to round-off, not bit for bit, because the sum over a
+cell follows the order of its grains. With 3000 grains and a live gas solver the relative
+difference between 1, 2 and 4 ranks reached 1.1e-9. A grain exactly on the plane between two
+ranks can use the neighbouring cell on another number of ranks, and then differs by more.
 
 ### Cross-role temporal impulse under MPI
 
