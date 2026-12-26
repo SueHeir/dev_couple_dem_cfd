@@ -34,8 +34,14 @@ captured per command, never read off the end of a pipeline:
 
 The feature-gated commands were run in a separate `CARGO_TARGET_DIR` so the `mpi-routing`
 feature unification could not perturb the default-feature binaries used for the
-validation gates. Resolved revisions: grass `becbc61e`, soil `3c274b68`, field `6c564f2e`,
-dev_field_efvm `f567d547` (plus dirt `65a16394` under `resolved-ibm`).
+validation gates.
+
+**Re-run on 2026-12-26 on the current pins** (soil `f3809d9`, dirt `337eec8e`,
+dev_field_efvm `ddccf51b`, field `67b87017`, grass `3e00781a`): the workspace tests, the
+`mpi-routing` tests, and `routed_dem_cfd` on 1 and 5 ranks pass, and every number below is
+unchanged. `routed_dem_cfd` on 2 or 4 ranks stops with `expected 1 (local) or 5 (split)`,
+because its topology declares 3 + 2 ranks. The figures were not regenerated and predate
+the move.
 
 ---
 
@@ -292,10 +298,8 @@ Two caveats:
 - **No checkpoint/restart gate.** No example writes or resumes from a checkpoint, so
   restart continuity of the coupled state (particle rows, seam resources, CFD conserved
   state) is unverified.
-- **No `Cargo.lock`.** Every substrate is tracked at `branch = "main"`, so a result
-  reproduced today can silently stop reproducing tomorrow when an upstream branch moves.
-  Exactly that has already happened once: `cfd_ibm_fiber` broke through no change in this
-  repo.
+- **No `Cargo.lock`.** Every substrate is pinned by commit, but crates.io dependencies are
+  resolved afresh on each checkout.
 
 ---
 
@@ -378,17 +382,15 @@ to `main`, every PR, and manual dispatch:
 
 Every crate must resolve grass/soil/field to **one** shared source so the DEM and CFD
 sub-Apps share exactly one `grass_app::App` and one `soil_core::Atom` across the seam. The
-default-feature graph satisfies this: all substrates are taken from `branch = "main"` of
-their own repo, `cfd_*` reaches grass/soil/field through the same URLs, and there is no
-`[patch]` and no sibling `path = "../"` dep. Verified by the exit-0 build log, which
-compiles exactly one `soil_core` (`0.1.3`, `3c274b68`) and one `grass_*` (`becbc61e`).
+default-feature graph satisfies this: every substrate is pinned by commit, the grass and
+field commits are the ones dev_field_efvm uses, and there is no `[patch]` and no sibling
+`path = "../"` dep. The pins have to move together: with dev_field_efvm followed at
+`branch = "main"` and field pinned here, a fresh resolve gave two copies of `field_core`
+once upstream moved, and `dem_cfd` stopped compiling (7 trait errors).
 
-The `resolved-ibm` feature **violates** it, and the violation is load-bearing: the graph
-compiles `soil_core` 0.1.4 (`aa89792d`, pulled by dirt) alongside 0.1.3 (`3c274b68`) and
-`grass_*` at both `83198be9` and `becbc61e`, so `dirt_atom::DemAtom` implements the other
-crate's `AtomData` and `examples/cfd_ibm_fiber` fails to compile (exit 101). Cargo rejects
-a same-URL `[patch]` outright and CI forbids sibling path deps, so no change confined to
-this repo can fix it. Full diagnosis in
+The `resolved-ibm` feature **violates** it: dirt `337eec8e` pins soil `70cf05fb`, so the
+graph has two copies of `soil_core` and `examples/cfd_ibm_fiber` fails to compile (exit
+101). Details and the upstream change are in
 [`VALIDATION.md`](VALIDATION.md#cfd_ibm_fiber--tirado--garcía-de-la-torre-slender-body-drag-anisotropy).
 
 ### Validation harness
@@ -412,7 +414,7 @@ pipefail` guarantees it.
   break `cfd_ibm_fiber` silently for exactly this reason.)
 - **`config_eps50.toml` is in neither the manifest nor `run.sh`**, so the ε = 0.50
   porosity-scaling companion is never executed by any automated path.
-- **No scheduled resolve-and-build canary** against moving `main` branches, and no
+- **No scheduled resolve-and-build canary** against newer upstream commits, and no
   `Cargo.lock`.
 - **The CI `timeout 180` covers a from-scratch `mpi-routing` build plus tests.** On this
   box that took roughly 40 s, but the margin is not large and a cold CI runner with

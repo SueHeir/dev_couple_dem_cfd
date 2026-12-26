@@ -15,4 +15,5 @@ $BENCH_PYTHON examples/cfd_ibm_fiber/plot.py
 
 Figure: measured buoyancy error and drag anisotropy from the example run versus the
 Archimedes and Tirado references, with tolerance/pass lines and isotropic controls
-visible; current committed result is PASS.
+visible. The figure shows the previous record; the current result is WITHHELD, see
+[VALIDATION.md](../VALIDATION.md).
