@@ -4,7 +4,7 @@
 //! from the driver. A case supplies only its own force model (the seam *system*)
 //! and, if its topology differs (e.g. a static packed bed), its own schedule.
 
-use std::any::TypeId;
+use std::any::{Any, TypeId};
 use std::collections::HashMap;
 
 use cfd_boundary::BoundaryRegistry;
@@ -28,10 +28,9 @@ use grass_multi::{
 use grass_scheduler::prelude::*;
 use grass_scheduler::{Res, ResMut};
 use soil_core::{
-    register_atom_data_in_app, Accum, Atom, AtomDataRegistry, ParticleSimScheduleSet, ParticleStore,
+    apply_permutation_in_place, register_atom_data_in_app, Accum, Atom, AtomData, AtomDataRegistry, ParticleSimScheduleSet, ParticleStore,
     Real,
 };
-use soil_derive::AtomData;
 use soil_verlet::VelocityVerletPlugin;
 
 use crate::config::GasCfg;
@@ -45,10 +44,63 @@ pub const R_GAS: f64 = 287.058;
 /// Total fluid force on each grain (drag + optional ∇P buoyancy + hydrostatic), FIELD→SOIL.
 ///
 /// A SOIL column, so a force stays with its grain through sorting, migration and removal. A
-/// grain inserted after the exchange has none until the next one.
-#[derive(Clone, Debug, Default, AtomData)]
+/// grain inserted after the exchange has none until the next one. Restart files leave it out,
+/// because the first exchange after a restart computes it again.
+#[derive(Clone, Debug, Default)]
 pub struct FluidForces {
-    pub f: Vec<[f64; 3]>,
+    pub f: Vec<Vec3>,
+}
+
+impl AtomData for FluidForces {
+    fn as_any(&self) -> &dyn Any {
+        self
+    }
+
+    fn as_any_mut(&mut self) -> &mut dyn Any {
+        self
+    }
+
+    fn snapshot(&self) -> Box<dyn AtomData> {
+        Box::new(self.clone())
+    }
+
+    fn len(&self) -> usize {
+        self.f.len()
+    }
+
+    // SAFETY: the caller keeps the rows of all columns aligned, as `AtomData` requires.
+    unsafe fn push_default(&mut self) {
+        self.f.push([0.0; 3]);
+    }
+
+    // SAFETY: as for `push_default`.
+    unsafe fn truncate(&mut self, n: usize) {
+        self.f.truncate(n);
+    }
+
+    // SAFETY: as for `push_default`.
+    unsafe fn swap_remove(&mut self, i: usize) {
+        self.f.swap_remove(i);
+    }
+
+    fn pack(&self, i: usize, buf: &mut Vec<f64>) {
+        buf.extend_from_slice(&self.f[i]);
+    }
+
+    // SAFETY: as for `push_default`.
+    unsafe fn unpack(&mut self, buf: &[f64]) -> usize {
+        self.f.push([buf[0], buf[1], buf[2]]);
+        3
+    }
+
+    // SAFETY: as for `push_default`.
+    unsafe fn apply_permutation(&mut self, perm: &[usize], n: usize) {
+        apply_permutation_in_place(&mut self.f, perm, n, &mut Vec::new());
+    }
+
+    fn in_restart_buffers(&self) -> bool {
+        false
+    }
 }
 
 /// Tags of the grains last exported to the gas, in the order of the [`ParticleSet`].
