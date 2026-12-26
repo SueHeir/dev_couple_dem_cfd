@@ -14,7 +14,7 @@ use cfd_ibm::coupling::{
     InterphaseForces, ParticleKinematics, ParticleSet,
 };
 use cfd_ibm::wrapped_axes;
-use cfd_solver::{CfdStatePlugin, IdealGasPlugin};
+use cfd_solver::{CfdStatePlugin, IdealGasPlugin, LocalTimeStepActive, RkStage, SolverState};
 use cfd_state::{CfdState, ConsVar, PrimVar};
 use field_core::{
     FieldDefaultPlugins, FieldRegistry, FvMesh, MeshScheduleSet, StructuredMesh, UniformMesh,
@@ -380,6 +380,7 @@ pub fn build_soil_bed(positions: &[[f64; 3]], radius: f64, density: f64, gz: f64
 pub enum CouplePhase {
     Export,
     TickCfd,
+    CheckTimeSteps,
     Import,
     TickSoil,
     Check,
@@ -389,15 +390,17 @@ impl ScheduleSet for CouplePhase {
         match self {
             Self::Export => 0,
             Self::TickCfd => 1,
-            Self::Import => 2,
-            Self::TickSoil => 3,
-            Self::Check => 4,
+            Self::CheckTimeSteps => 2,
+            Self::Import => 3,
+            Self::TickSoil => 4,
+            Self::Check => 5,
         }
     }
     fn name(&self) -> &'static str {
         match self {
             Self::Export => "Export",
             Self::TickCfd => "TickCfd",
+            Self::CheckTimeSteps => "CheckTimeSteps",
             Self::Import => "Import",
             Self::TickSoil => "TickSoil",
             Self::Check => "Check",
@@ -437,6 +440,36 @@ pub fn export_kinematics(world: Multi, spec: Res<ParticleSpec>) {
             radius: spec.radius,
         });
     }
+}
+
+/// Stop the run unless one exchange, one DEM step and one gas step cover the same time.
+///
+/// A gas sub-App without a flow solver has no time step to compare.
+#[allow(clippy::unnecessary_cast)]
+pub fn check_time_steps(world: Multi) {
+    let dem = world.expect_read::<Atom>("dem").dt as f64;
+    let exchange = world.read::<SeamCtx>("cfd").map_or(dem, |ctx| ctx.dt);
+    let differs = |dt: f64| (dt - exchange).abs() > 1.0e-9 * exchange;
+    assert!(
+        !differs(dem),
+        "the DEM advances {dem} s per exchange, but the coupling time step is {exchange} s"
+    );
+    let Some(gas) = world.read::<SolverState>("cfd") else {
+        return;
+    };
+    assert!(
+        gas.rk_stage == RkStage::First,
+        "the gas solver took part of a time step in one exchange: use a one-stage integrator"
+    );
+    assert!(
+        !world.read::<LocalTimeStepActive>("cfd").is_some_and(|local| local.0),
+        "the gas cells advance by their own time steps, which cannot match the DEM"
+    );
+    assert!(
+        !differs(gas.dt),
+        "the gas advances {} s per exchange, but the coupling time step is {exchange} s",
+        gas.dt
+    );
 }
 
 /// Give each grain the force computed for its tag, and none to a grain that was not exported.
@@ -569,6 +602,7 @@ impl Plugin for DemCfdCouplingPlugin {
         app.add_update_system(prepare_dem.before(export_kinematics), CouplePhase::Export);
         app.add_update_system(export_kinematics, CouplePhase::Export);
         app.add_update_system(tick_n_times::<CfdNs>(1), CouplePhase::TickCfd);
+        app.add_update_system(check_time_steps, CouplePhase::CheckTimeSteps);
         app.add_update_system(import_force_typed, CouplePhase::Import);
         app.add_update_system(tick_n_times::<DemNs>(1), CouplePhase::TickSoil);
         app.add_plugins(OuterIterStopPlugin {
@@ -599,6 +633,7 @@ pub fn couple_two_way(soil: App, cfd: App, radius: f64) -> App {
     parent.add_update_system(prepare_dem.before(export_kinematics), CouplePhase::Export);
     parent.add_update_system(export_kinematics, CouplePhase::Export);
     parent.add_update_system(tick_subapp("cfd", 1), CouplePhase::TickCfd);
+    parent.add_update_system(check_time_steps, CouplePhase::CheckTimeSteps);
     parent.add_update_system(import_force, CouplePhase::Import);
     parent.add_update_system(tick_subapp("dem", 1), CouplePhase::TickSoil);
     parent.prepare();

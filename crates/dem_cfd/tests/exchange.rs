@@ -2,10 +2,12 @@
 
 use std::any::TypeId;
 
-use cfd_boundary::{BoundaryRegistry, Periodic};
+use cfd_boundary::{BoundaryPlugin, BoundaryRegistry, Periodic};
 use cfd_eos::{Eos, IdealGas, Viscosity};
 use cfd_ibm::coupling::{InterphaseForces, ParticleKinematics, ParticleSet};
-use cfd_solver::{CfdStatePlugin, IdealGasPlugin};
+use cfd_solver::{
+    CfdStatePlugin, FluxPlugin, IdealGasPlugin, IntegratorPlugin, SolverConfig, SolverPlugin,
+};
 use cfd_state::{CfdState, ConsVar, PrimVar};
 use dem_cfd::seam::*;
 use dem_cfd::DemCfdCouplingPlugin;
@@ -273,4 +275,58 @@ fn the_gas_gains_the_energy_the_grain_loses() {
             "first order in dt: {left_over:?}"
         );
     }
+}
+
+/// The closed box with a flow solver of time step `dt`.
+fn flowing_gas(integrator: IntegratorPlugin, dt: f64) -> App {
+    let mut app = gas([0.0; 3]);
+    app.add_plugins(BoundaryPlugin::<UniformMesh>::new(
+        BoundaryRegistry::default(),
+    ))
+    .add_plugins(FluxPlugin::<UniformMesh>::hllc())
+    .add_plugins(integrator)
+    .add_plugins(SolverPlugin::<UniformMesh>::new(SolverConfig {
+        fixed_dt: Some(dt),
+        ..Default::default()
+    }));
+    app
+}
+
+/// Time step that keeps the acoustics of the box stable.
+const SHORT: f64 = 1.0e-6;
+
+fn bead(dt: f64) -> App {
+    let mut dem = dem([0.004; 3], [0.0, 0.0, 0.5]);
+    dem.add_setup_system(
+        move |mut atoms: ResMut<Atom>| atoms.dt = dt,
+        ScheduleSetupSet::PostSetup,
+    );
+    dem
+}
+
+#[test]
+fn equal_time_steps_run() {
+    let gas = flowing_gas(IntegratorPlugin::euler(), SHORT);
+    let app = run(bead(SHORT), gas, 20, SHORT, [0.0; 3]);
+    assert!(bead_force(&app)[2] < 0.0);
+}
+
+#[test]
+#[should_panic(expected = "the DEM advances 0.0002 s")]
+fn a_dem_step_unlike_the_coupling_step_stops_the_run() {
+    run(bead(2.0 * DT), gas([0.0; 3]), 1, DT, [0.0; 3]);
+}
+
+#[test]
+#[should_panic(expected = "the gas advances 0.000002 s")]
+fn a_gas_step_unlike_the_coupling_step_stops_the_run() {
+    let gas = flowing_gas(IntegratorPlugin::euler(), 2.0 * SHORT);
+    run(bead(SHORT), gas, 1, SHORT, [0.0; 3]);
+}
+
+#[test]
+#[should_panic(expected = "part of a time step")]
+fn a_gas_solver_that_needs_several_ticks_per_step_stops_the_run() {
+    let gas = flowing_gas(IntegratorPlugin::rk3(), SHORT);
+    run(bead(SHORT), gas, 1, SHORT, [0.0; 3]);
 }
