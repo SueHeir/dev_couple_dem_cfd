@@ -277,8 +277,8 @@ fn the_gas_gains_the_energy_the_grain_loses() {
     }
 }
 
-/// The closed box with a flow solver of time step `dt`.
-fn flowing_gas(integrator: IntegratorPlugin, dt: f64) -> App {
+/// The closed box with a flow solver of time step `dt`, or one set by the CFL number.
+fn flowing_gas(integrator: IntegratorPlugin, dt: impl Into<Option<f64>>) -> App {
     let mut app = gas([0.0; 3]);
     app.add_plugins(BoundaryPlugin::<UniformMesh>::new(
         BoundaryRegistry::default(),
@@ -286,7 +286,7 @@ fn flowing_gas(integrator: IntegratorPlugin, dt: f64) -> App {
     .add_plugins(FluxPlugin::<UniformMesh>::hllc())
     .add_plugins(integrator)
     .add_plugins(SolverPlugin::<UniformMesh>::new(SolverConfig {
-        fixed_dt: Some(dt),
+        fixed_dt: dt.into(),
         ..Default::default()
     }));
     app
@@ -321,6 +321,13 @@ fn a_dem_step_unlike_the_coupling_step_stops_the_run() {
 #[should_panic(expected = "the gas advances 0.000002 s")]
 fn a_gas_step_unlike_the_coupling_step_stops_the_run() {
     let gas = flowing_gas(IntegratorPlugin::euler(), 2.0 * SHORT);
+    run(bead(SHORT), gas, 1, SHORT, [0.0; 3]);
+}
+
+#[test]
+#[should_panic(expected = "set `fixed_dt` of the gas solver to 0.000001")]
+fn a_gas_step_set_by_the_cfl_number_stops_the_run_with_the_remedy() {
+    let gas = flowing_gas(IntegratorPlugin::euler(), None);
     run(bead(SHORT), gas, 1, SHORT, [0.0; 3]);
 }
 

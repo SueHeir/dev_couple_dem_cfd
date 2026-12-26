@@ -229,6 +229,7 @@ fn place_in_gas(mesh: &UniformMesh, wraps: [bool; 3], centre: Vec3) -> Option<Ve
     let (ranks, position) = mesh.process_grid();
     let ng = mesh.n_ghost();
     let mut place = centre;
+    let mut own_gas = [[0.0; 3]; 2];
     let mut on_other_rank = false;
     for a in 0..3 {
         let n = mesh.dims()[a];
@@ -238,6 +239,8 @@ fn place_in_gas(mesh: &UniformMesh, wraps: [bool; 3], centre: Vec3) -> Option<Ve
             let centre = mesh.cell_centroid(mesh.idx_raw(ijk[0], ijk[1], ijk[2]))[a];
             centre - 0.5 * mesh.spacing(a, cell)
         });
+        own_gas[0][a] = lo;
+        own_gas[1][a] = hi;
         let x = place[a];
         if (lo..hi).contains(&x) {
             continue;
@@ -258,8 +261,12 @@ fn place_in_gas(mesh: &UniformMesh, wraps: [bool; 3], centre: Vec3) -> Option<Ve
     }
     assert!(
         !on_other_rank,
-        "the grain at {centre:?} is over the gas of another rank. Split both solvers alike and \
-         rebuild SOIL every step ([neighbor] every = 1, check = false), or use dem_cfd::routing"
+        "the grain at {centre:?} is over the gas of another rank: this one has the gas from \
+         {:?} to {:?}. Likely causes: the grain was created on rank 0 in the DEM setup instead of \
+         on the rank that owns its position; the gas cells do not divide evenly over the ranks; \
+         the DEM split differs from FIELD's, which FIELD chooses itself; or SOIL does not rebuild \
+         every step ([neighbor] every = 1, check = false). dem_cfd::routing allows any split",
+        own_gas[0], own_gas[1]
     );
     Some(place)
 }
@@ -519,7 +526,8 @@ pub fn check_time_steps(world: Multi) {
     );
     assert!(
         !differs(gas.dt),
-        "the gas advances {} s per exchange, but the coupling time step is {exchange} s",
+        "the gas advances {} s per exchange, but the coupling time step is {exchange} s: set \
+         `fixed_dt` of the gas solver to {exchange}",
         gas.dt
     );
 }
@@ -758,6 +766,32 @@ mod tests {
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_other_rank_stop_names_the_gas_of_this_rank_and_the_likely_causes() {
+        let config = UniformMeshConfig {
+            nx: 4,
+            ny: 4,
+            nz: 4,
+            ng: 1,
+            bounds_lo: [0.0; 3],
+            bounds_hi: [1.0; 3],
+            ..Default::default()
+        };
+        let mesh = UniformMesh::from_config_decomposed(&config, [2, 1, 1], [0, 0, 0]);
+        let stop = std::panic::catch_unwind(|| place_in_gas(&mesh, [false; 3], [0.7, 0.5, 0.5]));
+        let message = *stop.unwrap_err().downcast::<String>().unwrap();
+        for part in [
+            "over the gas of another rank",
+            "[0.0, 0.0, 0.0] to [0.5, 1.0, 1.0]",
+            "created on rank 0 in the DEM setup",
+            "do not divide evenly",
+            "split differs from FIELD's",
+            "every = 1, check = false",
+        ] {
+            assert!(message.contains(part), "{part:?} is not in {message:?}");
         }
     }
 
