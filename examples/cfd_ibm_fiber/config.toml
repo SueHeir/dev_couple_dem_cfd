@@ -49,10 +49,10 @@ cfl = 0.3
 sigma = 2.0e4           # downstream freestream-absorber rate [1/s]
 
 [run]
-# End-on (axial) drag on a slender body relaxes slowly at low Re. This review case
-# is sized to reach a repeatable plateau at d/dx=4; higher-resolution studies can
-# use the same declarative knobs with larger steps/cells_per_diameter.
-steps = 1600
+# Runge-Kutta stages, three per time step. The drag passes through a false plateau near
+# stage 1600; at Re_d = 0.25 it stays within 0.1 % of its final value after stage 36000.
+# A finer mesh has a smaller time step and needs more stages.
+steps = 51200
 print_every = 400
 average_frac = 0.10     # average drag / test steadiness over the last 10%
 

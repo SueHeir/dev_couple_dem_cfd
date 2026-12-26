@@ -157,7 +157,7 @@ cargo run --release --example fluidized_bed_umf  -- examples/fluidized_bed_umf/c
 cargo run --release --example adaptive_umf_strategy -- examples/adaptive_umf_strategy/config.toml
 cargo run --release --example implicit_added_mass -- examples/implicit_added_mass/config.toml
 # cfd_ibm_fiber is behind `resolved-ibm`; cargo refuses to run it without the feature.
-# Its PASS is transient and WITHHELD; see examples/VALIDATION.md.
+# It takes about an hour.
 cargo run --release --features resolved-ibm --example cfd_ibm_fiber -- examples/cfd_ibm_fiber/config.toml
 ```
 

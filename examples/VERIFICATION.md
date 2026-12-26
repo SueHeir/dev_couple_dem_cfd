@@ -316,8 +316,8 @@ provenance result for the figures.
 
 Two caveats:
 
-- `examples/cfd_ibm_fiber/plot.py` exited **101** then and exits **0** on the current pins. Its
-  committed figure was not regenerated and shows the previous record.
+- `examples/cfd_ibm_fiber/plot.py` exited **101** then and exits **0** on the current pins. It takes
+  about an hour. Its figure was drawn by the same script from the saved output of the run.
 - `examples/adaptive_umf_strategy/plot.py` writes an untracked
   `plots/adaptive_umf_strategy.log` as a side effect. It is not in `.gitignore`, so a
   reviewer who regenerates figures will see a spurious untracked file.
@@ -423,11 +423,9 @@ once upstream moved, and `dem_cfd` stopped compiling (7 trait errors).
 | mode | gates | exit |
 |---|---|---|
 | `smoke` (every push/PR by intent) | `settling_sphere`, `implicit_added_mass` | **0** |
-| `full` (scheduled / on demand) | + `fixed_bed_ergun`, `fluidized_bed_umf`, `adaptive_umf_strategy`, `cfd_ibm_fiber` | **0** — but the `cfd_ibm_fiber` PASS is transient and WITHHELD |
+| `full` (scheduled / on demand) | + `fixed_bed_ergun`, `fluidized_bed_umf`, `adaptive_umf_strategy`, `cfd_ibm_fiber` | **0** — about an hour, nearly all of it `cfd_ibm_fiber` |
 
-`set -euo pipefail` stops the script at the first gate that fails. It cannot tell a WITHHELD
-gate from a passed one, so read `full` together with
-[`VALIDATION.md`](VALIDATION.md#cfd_ibm_fiber--tirado--garcía-de-la-torre-slender-body-drag-anisotropy).
+`set -euo pipefail` stops the script at the first gate that fails.
 
 ### What build verification is missing
 
@@ -457,8 +455,8 @@ gate from a passed one, so read `full` together with
   divergence.
 - **Wire-format robustness is untested** — no truncated, oversized, or mismatched payload
   cases.
-- **Resolved IBM has no steady result**: `cfd_ibm_fiber` builds and runs, but its PASS is
-  WITHHELD.
+- **Resolved IBM is tested on one mesh and one domain size**, and `cfd_ibm_fiber` does not reach the
+  zero-Reynolds limit of its reference.
 - **`hello_dem_cfd` has no gate at all.** It runs (exit 0, prints
   `particle height after coupling: 0.013051 m`) and is a teaching example; nothing checks
   the number.
