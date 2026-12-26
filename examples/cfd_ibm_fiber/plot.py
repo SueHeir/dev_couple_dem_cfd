@@ -19,7 +19,7 @@ CFG = "examples/cfd_ibm_fiber/config.toml"
 
 def run():
     out = subprocess.run(
-        ["cargo", "run", "--release", "--example", "cfd_ibm_fiber", "--", CFG],
+        ["cargo", "run", "--release", "--features", "resolved-ibm", "--example", "cfd_ibm_fiber", "--", CFG],
         cwd=ROOT,
         capture_output=True,
         text=True,

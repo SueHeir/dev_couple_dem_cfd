@@ -7,7 +7,7 @@ anisotropy ratio against the Tirado-Garcia de la Torre slender-body reference. T
 single-bead and `r = 1` isotropic controls are rejected by the same gates.
 
 ```bash
-cargo run --release --example cfd_ibm_fiber -- examples/cfd_ibm_fiber/config.toml
+cargo run --release --features resolved-ibm --example cfd_ibm_fiber -- examples/cfd_ibm_fiber/config.toml
 $BENCH_PYTHON examples/cfd_ibm_fiber/plot.py
 ```
 
