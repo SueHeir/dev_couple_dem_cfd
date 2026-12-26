@@ -1,13 +1,19 @@
 //! What [`DemCfdCouplingPlugin`] exchanges between grains and gas.
 
+use std::any::TypeId;
+
+use cfd_boundary::{BoundaryRegistry, Periodic};
 use cfd_eos::{Eos, IdealGas, Viscosity};
+use cfd_ibm::coupling::{InterphaseForces, ParticleKinematics, ParticleSet};
 use cfd_solver::{CfdStatePlugin, IdealGasPlugin};
-use cfd_state::PrimVar;
+use cfd_state::{CfdState, PrimVar};
 use dem_cfd::seam::*;
 use dem_cfd::DemCfdCouplingPlugin;
-use field_core::{FieldDefaultPlugins, UniformMeshConfig};
+use field_core::{
+    FieldDefaultPlugins, FieldRegistry, FvMesh, MeshScheduleSet, UniformMesh, UniformMeshConfig,
+};
 use grass_app::prelude::*;
-use grass_multi::MultiAppExt;
+use grass_multi::{MultiAppExt, SubApps};
 use grass_scheduler::prelude::*;
 use soil_core::{Atom, AtomDataRegistry, AtomPlugin, CommState, ParticleStore, ScheduleSetupSet};
 use soil_verlet::VelocityVerletPlugin;
@@ -82,6 +88,36 @@ fn bead_force(app: &App) -> Vec3 {
     force
 }
 
+/// Momentum along z of each owned gas cell, with the height of its centre.
+fn gas_momentum(app: &App) -> Vec<(f64, f64)> {
+    let subs = app.get_resource_ref::<SubApps>().unwrap();
+    let cfd = subs.find("cfd").unwrap();
+    let mesh = cfd
+        .resource_cell(TypeId::of::<UniformMesh>())
+        .unwrap()
+        .borrow();
+    let mesh = mesh.downcast_ref::<UniformMesh>().unwrap();
+    let registry = cfd
+        .resource_cell(TypeId::of::<FieldRegistry>())
+        .unwrap()
+        .borrow();
+    let registry = registry.downcast_ref::<FieldRegistry>().unwrap();
+    let state = registry.expect::<CfdState>("CfdState");
+    (0..mesh.n_cells_total())
+        .filter(|&c| mesh.is_local_cell(c))
+        .map(|c| {
+            (
+                mesh.cell_centroid(c)[2],
+                state.u[c].rho_w * mesh.cell_volume(c),
+            )
+        })
+        .collect()
+}
+
+fn total(momentum: &[(f64, f64)]) -> f64 {
+    momentum.iter().map(|m| m.1).sum()
+}
+
 #[test]
 fn a_grain_made_in_the_dem_setup_feels_the_first_exchange() {
     let app = run(
@@ -92,4 +128,92 @@ fn a_grain_made_in_the_dem_setup_feels_the_first_exchange() {
         [0.0; 3],
     );
     assert!(bead_force(&app)[2] > 0.0, "{:?}", bead_force(&app));
+}
+
+#[test]
+fn a_grain_with_no_gas_around_it_exchanges_nothing() {
+    let falling = [0.0, 0.0, -1.0];
+    for z in [-0.0005, SIDE + 0.0005, 5.0 * SIDE] {
+        let app = run(
+            dem([0.004, 0.004, z], falling),
+            gas([0.0; 3]),
+            1,
+            DT,
+            [0.0, 0.0, -9.81],
+        );
+        assert_eq!(bead_force(&app), [0.0; 3], "z = {z}");
+        assert_eq!(total(&gas_momentum(&app)), 0.0, "z = {z}");
+    }
+}
+
+#[test]
+fn a_grain_inside_or_on_the_edge_takes_what_the_gas_loses() {
+    for z in [0.0, 0.0063, SIDE] {
+        let app = run(
+            dem([0.004, 0.004, z], [0.0, 0.0, -1.0]),
+            gas([0.0; 3]),
+            1,
+            DT,
+            [0.0; 3],
+        );
+        let impulse = bead_force(&app)[2] * DT;
+        assert!(impulse > 0.0, "z = {z}");
+        let sum = total(&gas_momentum(&app)) + impulse;
+        assert!(
+            sum.abs() < 1e-12 * impulse,
+            "z = {z}: {sum:e} of {impulse:e}"
+        );
+    }
+}
+
+#[test]
+fn a_grain_past_a_periodic_side_meets_the_gas_of_the_other_side() {
+    let mut gas = gas([0.0; 3]);
+    gas.add_resource(BoundaryRegistry::default().with_axis(2, Periodic));
+    let app = run(
+        dem([0.004, 0.004, -0.0005], [0.0, 0.0, -1.0]),
+        gas,
+        1,
+        DT,
+        [0.0; 3],
+    );
+    let impulse = bead_force(&app)[2] * DT;
+    assert!(impulse > 0.0);
+    let top: Vec<_> = gas_momentum(&app)
+        .into_iter()
+        .filter(|m| m.0 > 0.75 * SIDE)
+        .collect();
+    assert!((total(&top) + impulse).abs() < 1e-12 * impulse);
+}
+
+#[test]
+#[should_panic(expected = "over the gas of another rank")]
+fn a_grain_over_the_gas_of_another_rank_is_refused() {
+    let mut app = gas([0.0; 3]);
+    app.add_resource(SeamCtx {
+        mu: 1.8e-5,
+        rho: 1.2,
+        eps: 1.0,
+        g: [0.0; 3],
+        dt: DT,
+        mode: Default::default(),
+    });
+    let grain = ParticleKinematics {
+        center: [0.0051, 0.004, 0.004],
+        radius: RADIUS,
+        ..Default::default()
+    };
+    app.add_resource(ParticleSet {
+        particles: vec![grain],
+    });
+    app.add_resource(InterphaseForces::default());
+    app.add_update_system(
+        |mut split: ResMut<UniformMesh>| {
+            *split = UniformMesh::from_config_decomposed(&mesh(), [2, 1, 1], [0, 0, 0]);
+        },
+        MeshScheduleSet::Setup,
+    );
+    app.add_update_system(point_particle_exchange, MeshScheduleSet::Output);
+    app.prepare();
+    app.run();
 }

@@ -7,15 +7,18 @@
 use std::any::TypeId;
 use std::collections::HashMap;
 
+use cfd_boundary::BoundaryRegistry;
 use cfd_eos::{Eos, EosResource, IdealGas, Viscosity};
 use cfd_ibm::coupling::{
     self, beta_gidaspow, cd_schiller_naumann, deposit_void_fraction, particle_reynolds,
     InterphaseForces, ParticleKinematics, ParticleSet,
 };
+use cfd_ibm::wrapped_axes;
 use cfd_solver::{CfdStatePlugin, IdealGasPlugin};
 use cfd_state::{CfdState, PrimVar};
 use field_core::{
-    FieldDefaultPlugins, FieldRegistry, MeshScheduleSet, UniformMesh, UniformMeshConfig, Vec3,
+    FieldDefaultPlugins, FieldRegistry, FvMesh, MeshScheduleSet, StructuredMesh, UniformMesh,
+    UniformMeshConfig, Vec3,
 };
 use grass_app::prelude::*;
 use grass_multi::{
@@ -165,10 +168,54 @@ pub fn add_fluid_force(mut atoms: ResMut<Atom>, registry: Res<AtomDataRegistry>)
     }
 }
 
+/// Where `centre` lies in the gas of this rank, wrapped along the periodic axes `wraps`.
+///
+/// `None` if there is no gas there, because the point is outside the gas domain. Panics if the
+/// gas there belongs to another rank.
+fn place_in_gas(mesh: &UniformMesh, wraps: [bool; 3], centre: Vec3) -> Option<Vec3> {
+    assert!(centre.iter().all(|x| x.is_finite()), "grain position {centre:?} is not finite");
+    let (ranks, position) = mesh.process_grid();
+    let ng = mesh.n_ghost();
+    let mut place = centre;
+    let mut on_other_rank = false;
+    for a in 0..3 {
+        let n = mesh.dims()[a];
+        let [lo, hi] = [0, n].map(|cell| {
+            let mut ijk = [ng; 3];
+            ijk[a] += cell;
+            let centre = mesh.cell_centroid(mesh.idx_raw(ijk[0], ijk[1], ijk[2]))[a];
+            centre - 0.5 * mesh.spacing(a, cell)
+        });
+        let x = place[a];
+        if (lo..hi).contains(&x) {
+            continue;
+        }
+        let at_domain_edge = if x < lo { position[a] == 0 } else { position[a] + 1 >= ranks[a] };
+        if wraps[a] && ranks[a] <= 1 {
+            let wrapped = lo + (x - lo).rem_euclid(hi - lo);
+            place[a] = if wrapped < hi { wrapped } else { lo };
+        } else if wraps[a] || !at_domain_edge {
+            on_other_rank = true;
+        } else {
+            let round_off = 1.0e-9 * (hi - lo) / n as f64;
+            if x < lo - round_off || x > hi + round_off {
+                return None;
+            }
+            place[a] = x.clamp(lo, hi);
+        }
+    }
+    assert!(
+        !on_other_rank,
+        "the grain at {centre:?} is over the gas of another rank. Split both solvers alike and \
+         rebuild SOIL every step ([neighbor] every = 1, check = false), or use dem_cfd::routing"
+    );
+    Some(place)
+}
+
 /// Point-particle Wen–Yu/Gidaspow exchange installed into the CFD sub-App by
 /// [`DemCfdCouplingPlugin`]. It deposits void fraction, samples local gas state,
 /// computes drag and buoyancy, and applies the equal-and-opposite gas momentum
-/// sink.
+/// sink. A grain outside the gas domain gets no force, and the gas no reaction.
 #[allow(clippy::too_many_arguments)]
 pub fn point_particle_exchange(
     mesh: Res<UniformMesh>,
@@ -176,20 +223,34 @@ pub fn point_particle_exchange(
     eos: Res<EosResource>,
     ctx: Res<SeamCtx>,
     particles: Res<ParticleSet>,
+    sides: Option<Res<BoundaryRegistry>>,
     mut forces: ResMut<InterphaseForces>,
 ) {
     let eos: &dyn Eos = &*eos.0;
     let mut state = reg.expect_mut::<CfdState>("CfdState not registered");
     forces.reset(particles.particles.len());
-    let void_fraction = deposit_void_fraction(&*mesh, &particles.particles, 1e-3);
-    let mut drag_reaction = vec![[0.0; 3]; particles.particles.len()];
+    let wraps = wrapped_axes(&*mesh, sides.as_deref());
+    let (rows, in_gas): (Vec<usize>, Vec<ParticleKinematics>) = particles
+        .particles
+        .iter()
+        .enumerate()
+        .filter_map(|(row, particle)| {
+            let center = place_in_gas(&mesh, wraps, particle.center)?;
+            Some((row, ParticleKinematics { center, ..*particle }))
+        })
+        .unzip();
+    let void_fraction = deposit_void_fraction(&*mesh, &in_gas, 1e-3);
+    let mut drag_reaction = vec![[0.0; 3]; in_gas.len()];
 
-    for (i, particle) in particles.particles.iter().enumerate() {
-        let gas_velocity =
-            coupling::sample_gas_velocity(&*mesh, &state, eos, particle.center).unwrap_or([0.0; 3]);
-        let rho = coupling::sample_gas_density(&*mesh, &state, particle.center).unwrap_or(ctx.rho);
-        let eps =
-            coupling::sample_void_fraction(&*mesh, &void_fraction, particle.center).unwrap_or(1.0);
+    for (i, particle) in in_gas.iter().enumerate() {
+        let at = particle.center;
+        let (Some(gas_velocity), Some(rho), Some(eps)) = (
+            coupling::sample_gas_velocity(&*mesh, &state, eos, at),
+            coupling::sample_gas_density(&*mesh, &state, at),
+            coupling::sample_void_fraction(&*mesh, &void_fraction, at),
+        ) else {
+            panic!("the gas around the grain at {at:?} has no usable density");
+        };
         let slip = [
             gas_velocity[0] - particle.velocity[0],
             gas_velocity[1] - particle.velocity[1],
@@ -211,7 +272,7 @@ pub fn point_particle_exchange(
             -rho * particle.volume() * ctx.g[1],
             -rho * particle.volume() * ctx.g[2],
         ];
-        forces.force[i] = [
+        forces.force[rows[i]] = [
             drag[0] + buoyancy[0],
             drag[1] + buoyancy[1],
             drag[2] + buoyancy[2],
@@ -222,7 +283,7 @@ pub fn point_particle_exchange(
     coupling::apply_momentum_sink(
         &*mesh,
         &mut state,
-        &particles.particles,
+        &in_gas,
         &drag_reaction,
         ctx.dt,
     );
@@ -417,7 +478,7 @@ pub struct DemCfdCouplingPlugin {
     pub particle_radius: f64,
     /// Number of coupled outer steps executed by [`App::start`].
     pub steps: u32,
-    /// Carrier density used if a particle lies outside the sampled mesh.
+    /// Reference gas density in [`SeamCtx`]; the exchange itself samples the gas.
     pub gas_density: f64,
     /// Dynamic viscosity used by the point-particle closure.
     pub gas_viscosity: f64,
