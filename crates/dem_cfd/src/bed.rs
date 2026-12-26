@@ -5,9 +5,11 @@
 //! single SUB-CELL particle and mis-bins at bed scale, so bed-scale containment
 //! binning lives here rather than in the seam crate.
 
-use cfd_ibm::coupling::{self, ParticleKinematics};
+use cfd_ibm::coupling::ParticleKinematics;
 use cfd_state::CfdState;
 use field_core::{FvMesh, StructuredMesh, UniformMesh, Vec3};
+
+use crate::seam::apply_drag_reaction;
 
 /// Interior cell-center coordinates along each axis (uniform, separable grid) plus
 /// the ghost width.
@@ -105,7 +107,7 @@ pub fn momentum_sink_and_check(
             m0[2] += cell.rho_w * v;
         }
     }
-    coupling::apply_momentum_sink(mesh, state, particles, drag_on_particle, dt);
+    apply_drag_reaction(mesh, state, particles, drag_on_particle, dt);
     let mut m1 = [0.0f64; 3];
     for (c, cell) in state.u.iter().enumerate().take(mesh.n_cells_total()) {
         if mesh.is_local_cell(c) {

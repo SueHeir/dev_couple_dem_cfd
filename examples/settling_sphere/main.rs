@@ -195,7 +195,7 @@ fn cfd_interphase_system(
         impulse.total[2] += drag[2] * dt.0;
     }
 
-    coupling::apply_momentum_sink(&*mesh, &mut state, parts, &drag_on_particle, dt.0);
+    apply_drag_reaction(&mesh, &mut state, parts, &drag_on_particle, dt.0);
 }
 
 fn build_cfd(gas: &GasCfg, mesh_cfg: UniformMeshConfig, gz: f64, dt: f64) -> App {

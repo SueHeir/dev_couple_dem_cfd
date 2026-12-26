@@ -6,7 +6,7 @@ use cfd_boundary::{BoundaryRegistry, Periodic};
 use cfd_eos::{Eos, IdealGas, Viscosity};
 use cfd_ibm::coupling::{InterphaseForces, ParticleKinematics, ParticleSet};
 use cfd_solver::{CfdStatePlugin, IdealGasPlugin};
-use cfd_state::{CfdState, PrimVar};
+use cfd_state::{CfdState, ConsVar, PrimVar};
 use dem_cfd::seam::*;
 use dem_cfd::DemCfdCouplingPlugin;
 use field_core::{
@@ -59,14 +59,15 @@ fn dem(x: Vec3, v: Vec3) -> App {
     app
 }
 
+fn gas_state([u, v, w]: Vec3) -> ConsVar {
+    IdealGas::air().prim_to_cons(&PrimVar::new(1.2, u, v, w, 101_325.0, 294.0))
+}
+
 /// Air in a closed box, moving at `wind`.
 fn gas(wind: Vec3) -> App {
-    let [u, v, w] = wind;
     let mut app = App::new();
     app.add_plugins(FieldDefaultPlugins { mesh: mesh() })
-        .add_plugins(CfdStatePlugin::new(move |_| {
-            IdealGas::air().prim_to_cons(&PrimVar::new(1.2, u, v, w, 101_325.0, 294.0))
-        }))
+        .add_plugins(CfdStatePlugin::new(move |_| gas_state(wind)))
         .add_plugins(IdealGasPlugin)
         .add_resource(Viscosity::Constant(1.8e-5));
     app
@@ -216,4 +217,60 @@ fn a_grain_over_the_gas_of_another_rank_is_refused() {
     app.add_update_system(point_particle_exchange, MeshScheduleSet::Output);
     app.prepare();
     app.run();
+}
+
+/// Total energy of the owned gas.
+fn gas_energy(app: &App) -> f64 {
+    let subs = app.get_resource_ref::<SubApps>().unwrap();
+    let cfd = subs.find("cfd").unwrap();
+    let mesh = cfd
+        .resource_cell(TypeId::of::<UniformMesh>())
+        .unwrap()
+        .borrow();
+    let mesh = mesh.downcast_ref::<UniformMesh>().unwrap();
+    let registry = cfd
+        .resource_cell(TypeId::of::<FieldRegistry>())
+        .unwrap()
+        .borrow();
+    let registry = registry.downcast_ref::<FieldRegistry>().unwrap();
+    let state = registry.expect::<CfdState>("CfdState");
+    let start = gas_state([0.0; 3]).rho_e;
+    (0..mesh.n_cells_total())
+        .filter(|&c| mesh.is_local_cell(c))
+        .map(|c| (state.u[c].rho_e - start) * mesh.cell_volume(c))
+        .sum()
+}
+
+/// Kinetic energy the bead lost and total energy the gas gained in 10 ms of flight.
+fn energy_budget(dt: f64) -> [f64; 2] {
+    let speed = 0.5;
+    let mut dem = dem([0.004, 0.004, 0.002], [0.0, 0.0, speed]);
+    dem.add_setup_system(
+        move |mut atoms: ResMut<Atom>| atoms.dt = dt,
+        ScheduleSetupSet::PostSetup,
+    );
+    let app = run(dem, gas([0.0; 3]), (0.01 / dt).round() as u32, dt, [0.0; 3]);
+    let mut lost = 0.0;
+    with_subapp_resource::<Atom>(&app, "dem", |atoms| {
+        lost = 0.5 * atoms.mass[0] * (speed.powi(2) - atoms.vel[0][2].powi(2));
+    });
+    [lost, gas_energy(&app)]
+}
+
+#[test]
+fn the_gas_gains_the_energy_the_grain_loses() {
+    let left_over = [1.0e-4, 0.5e-4, 0.25e-4].map(|dt| {
+        let [lost, gained] = energy_budget(dt);
+        let left_over = (lost - gained) / lost;
+        println!("dt {dt:.2e}: grain lost {lost:.6e} J, gas gained {gained:.6e} J, left over {left_over:.3e}");
+        assert!(lost > 0.0);
+        left_over.abs()
+    });
+    assert!(left_over[0] < 0.01, "{left_over:?}");
+    for halved in left_over.windows(2) {
+        assert!(
+            (0.45..0.55).contains(&(halved[1] / halved[0])),
+            "first order in dt: {left_over:?}"
+        );
+    }
 }

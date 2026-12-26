@@ -15,7 +15,7 @@ use cfd_ibm::coupling::{
 };
 use cfd_ibm::wrapped_axes;
 use cfd_solver::{CfdStatePlugin, IdealGasPlugin};
-use cfd_state::{CfdState, PrimVar};
+use cfd_state::{CfdState, ConsVar, PrimVar};
 use field_core::{
     FieldDefaultPlugins, FieldRegistry, FvMesh, MeshScheduleSet, StructuredMesh, UniformMesh,
     UniformMeshConfig, Vec3,
@@ -212,10 +212,38 @@ fn place_in_gas(mesh: &UniformMesh, wraps: [bool; 3], centre: Vec3) -> Option<Ve
     Some(place)
 }
 
+/// Apply to the gas the reaction to `drag` over `dt`: momentum `-F dt` and energy `-F·v dt`.
+///
+/// `v` is the grain velocity, so the gas loses the work done on the grain and keeps the heat
+/// `F·(u - v) dt` that the drag dissipates.
+pub fn apply_drag_reaction(
+    mesh: &UniformMesh,
+    state: &mut CfdState,
+    grains: &[ParticleKinematics],
+    drag: &[Vec3],
+    dt: f64,
+) {
+    coupling::apply_momentum_sink(mesh, state, grains, drag, dt);
+    let power: Vec<Vec3> = grains
+        .iter()
+        .zip(drag)
+        .map(|(grain, f)| [(0..3).map(|a| f[a] * grain.velocity[a]).sum(), 0.0, 0.0])
+        .collect();
+    // The same deposit, with the power in place of the x force, gives the energy per volume.
+    let mut energy = CfdState {
+        u: vec![ConsVar::ZERO; state.u.len()],
+        ..Default::default()
+    };
+    coupling::apply_momentum_sink(mesh, &mut energy, grains, &power, dt);
+    for (gas, change) in state.u.iter_mut().zip(&energy.u) {
+        gas.rho_e += change.rho_u;
+    }
+}
+
 /// Point-particle Wen–Yu/Gidaspow exchange installed into the CFD sub-App by
 /// [`DemCfdCouplingPlugin`]. It deposits void fraction, samples local gas state,
-/// computes drag and buoyancy, and applies the equal-and-opposite gas momentum
-/// sink. A grain outside the gas domain gets no force, and the gas no reaction.
+/// computes drag and buoyancy, and applies the drag reaction to the gas momentum and
+/// energy. A grain outside the gas domain gets no force, and the gas no reaction.
 #[allow(clippy::too_many_arguments)]
 pub fn point_particle_exchange(
     mesh: Res<UniformMesh>,
@@ -280,13 +308,7 @@ pub fn point_particle_exchange(
         drag_reaction[i] = drag;
     }
 
-    coupling::apply_momentum_sink(
-        &*mesh,
-        &mut state,
-        &in_gas,
-        &drag_reaction,
-        ctx.dt,
-    );
+    apply_drag_reaction(&mesh, &mut state, &in_gas, &drag_reaction, ctx.dt);
 }
 
 /// Append `positions.len()` locally-owned equal spheres to `atoms`, tagged
