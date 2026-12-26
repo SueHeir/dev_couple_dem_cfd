@@ -176,6 +176,8 @@ output labels them as such.
 | coupling, DEM and gas time steps differ | stops the run |
 | a restart file written without the coupling, or with it | loads in either kind of run |
 
+Restart files hold only the grains: a resumed coupled run starts with new gas.
+
 The gas also changes by the work `-F·v dt` done on the grains. For one grain in a closed box:
 
 | time step | kinetic energy the grain lost | energy the gas gained | left over | after the pending half kick |
