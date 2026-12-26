@@ -402,8 +402,9 @@ smaller step covers less physical time. Removing only that term from a local cop
 **The PASS is not a steady result.** With four times the stages and nothing else changed,
 the `Re_d = 0.25` ratio is **1.5773** (23.5 % from theory) and the broadside peak-to-peak
 is 2.28 %, so both gates would fail. The broadside drag passes through a minimum near
-stage 1600, which the peak-to-peak gate reads as a plateau. The run length and the bands
-are unchanged here.
+stage 1600, which the peak-to-peak gate reads as a plateau. At 16 times the stages the
+`Re_d = 0.25` ratio is **1.2516** (2.0 % from theory) with at most 0.33 % peak-to-peak;
+`Re_d = 0.5` was not run that far. The run length and the bands are unchanged here.
 
 **Why it does not build here.** dirt `337eec8e` pins soil `70cf05fb`, one commit before
 `f3809d9`, so `resolved-ibm` compiles two copies of `soil_core`:
@@ -447,7 +448,7 @@ of soil, and the example then builds and runs unchanged.
 | `fixed_bed_ergun` (ε = 0.50) | Ergun (1952) | Correlation-vs-correlation | 25 % | 5.23–19.74 % (**run**, exit 0) | PASS but **not in the manifest or `run.sh`**, so the two-porosity ε³ argument is unenforced |
 | `fluidized_bed_umf` | Wen & Yu (1966) | Correlation-vs-correlation | 15 % | 4.51 % (**run**, exit 0) | PASS; gated value equals the MacDonald closed form; **no contact forces at all**; onset only over 1 ms; Wen & Yu's own scatter is ≈34 % |
 | `adaptive_umf_strategy` | Wen & Yu (1966) | Correlation-vs-correlation | 15 % | 4.51 % (**run**, exit 0) | PASS; inherits every `fluidized_bed_umf` weakness; the 5.25× residual result has no external reference |
-| `cfd_ibm_fiber` | Tirado & García de la Torre; Archimedes | Published theory + Analytical | 8 % ratio, 3 % buoyancy | 6.95 % / 1.21 % (**run** 2026-12-26; previously 2.55 % / 1.21 %) | **WITHHELD**: exit 101 on the current pins until dirt moves its soil pin; the ratio is not steady (23.5 % at four times the run length); `plot.py` omits the required feature |
+| `cfd_ibm_fiber` | Tirado & García de la Torre; Archimedes | Published theory + Analytical | 8 % ratio, 3 % buoyancy | 6.95 % / 1.21 % (**run** 2026-12-26; previously 2.55 % / 1.21 %) | **WITHHELD**: exit 101 on the current pins until dirt moves its soil pin; the ratio is not steady at this run length (23.5 % at 4 times the length, 2.0 % at 16 times); `plot.py` omits the required feature |
 | `hello_dem_cfd` | none | teaching example | none | runs, exit 0 (prints `0.013051 m`) | Not a validation; no gate, no reference |
 | `routed_dem_cfd` | none | MPI demonstration | internal asserts | exit 0 local and under `-np 5` | Verification only — see [`VERIFICATION.md`](VERIFICATION.md) |
 | `implicit_added_mass` | analytic fixed point of a manufactured map | numerical | 1e-9 / 1e-10 | PASS (**run**, exit 0) | Deliberately **not** in this document: the interface map `v_tilde = −3v + 1` is manufactured, not physical. See [`VERIFICATION.md`](VERIFICATION.md#outer-coupling-iteration-convergence-aitken) |
