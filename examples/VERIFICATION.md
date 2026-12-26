@@ -37,11 +37,11 @@ feature unification could not perturb the default-feature binaries used for the
 validation gates.
 
 **Re-run on 2026-12-26 on the current pins** (soil `f3809d9`, dirt `53a8a807`,
-dev_field_efvm `ddccf51b`, field `67b87017`, grass `3e00781a`): the workspace tests, the
-`mpi-routing` tests, and `routed_dem_cfd` on 1 and 5 ranks pass, and every number below is
-unchanged. `routed_dem_cfd` on 2 or 4 ranks stops with `expected 1 (local) or 5 (split)`,
-because its topology declares 3 + 2 ranks. The figures were not regenerated and predate
-the move.
+dev_field_efvm `cb98ab45`, field `67b87017`, grass `3e00781a`): the workspace tests, the
+`mpi-routing` tests, and `routed_dem_cfd` on 1 and 5 ranks pass, and the numbers below
+are those of these pins. `routed_dem_cfd` on 2 or 4 ranks stops with `expected 1 (local) or 5 (split)`,
+because its topology declares 3 + 2 ranks. Re-running the five default-feature `plot.py` scripts
+changed one committed file, `settling_sphere/plots/terminal_velocity.png`, which was regenerated.
 
 ---
 
@@ -148,15 +148,15 @@ MPI tests.
 
 | gate | residual | band |
 |---|---|---|
-| `settling_sphere` | **0.00e0** | 1e-6 |
-| `fixed_bed_ergun` (ε = 0.40) | **5.66e-13** | 1e-6 |
-| `fixed_bed_ergun` (ε = 0.50) | **7.36e-13** | 1e-6 |
+| `settling_sphere` | **3.82e-16** | 1e-6 |
+| `fixed_bed_ergun` (ε = 0.40) | **5.55e-13** | 1e-6 |
+| `fixed_bed_ergun` (ε = 0.50) | **7.18e-13** | 1e-6 |
 | `fluidized_bed_umf` | **9.31e-14** | 1e-6 |
-| `adaptive_umf_strategy` | **1.23e-14** | 1e-6 |
+| `adaptive_umf_strategy` | **1.21e-14** | 1e-6 |
 
 **Honest read.** The 1e-6 band is seven orders of magnitude looser than the observed
 round-off-scale residuals, so it would not detect a small systematic leak. `settling_sphere`'s
-exact zero is a one-particle special case. These are sanity checks, and each example's own
+smaller residual is a one-particle special case. These are sanity checks, and each example's own
 output labels them as such.
 
 ### Exchange between grains and gas

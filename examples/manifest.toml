@@ -8,7 +8,7 @@ id = "settling_sphere_stokes"
 mode = "smoke"
 kind = "cargo-example"
 command = "cargo run --release --example settling_sphere -- examples/settling_sphere/config.toml"
-reference = "Stokes (1851) terminal velocity, low-Reynolds settling sphere through the Wen-Yu/Gidaspow drag seam. v_t 0.0662 vs 0.0681 m/s (2.78%)."
+reference = "Stokes (1851) terminal velocity, low-Reynolds settling sphere through the Wen-Yu/Gidaspow drag seam. v_t 0.0662 vs 0.0681 m/s (2.79%)."
 
 [[validation]]
 id = "implicit_added_mass"

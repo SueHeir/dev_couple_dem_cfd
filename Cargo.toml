@@ -36,11 +36,11 @@ members = ["crates/dem_cfd"]
 # The reusable unresolved DEM<->CFD coupling layer.
 dem_cfd = { path = "crates/dem_cfd" }
 # CFD side (dev_field_efvm).
-cfd_eos      = { package = "field_efvm_eos",      git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "ddccf51b7f8f28f4b57b5e7b120b2b8afb5a43ad" }
-cfd_ibm      = { package = "field_efvm_ibm",      git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "ddccf51b7f8f28f4b57b5e7b120b2b8afb5a43ad" }
-cfd_solver   = { package = "field_efvm_solver",   git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "ddccf51b7f8f28f4b57b5e7b120b2b8afb5a43ad" }
-cfd_state    = { package = "field_efvm_state",    git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "ddccf51b7f8f28f4b57b5e7b120b2b8afb5a43ad" }
-cfd_boundary = { package = "field_efvm_boundary", git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "ddccf51b7f8f28f4b57b5e7b120b2b8afb5a43ad" }
+cfd_eos      = { package = "field_efvm_eos",      git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
+cfd_ibm      = { package = "field_efvm_ibm",      git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
+cfd_solver   = { package = "field_efvm_solver",   git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
+cfd_state    = { package = "field_efvm_state",    git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
+cfd_boundary = { package = "field_efvm_boundary", git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
 # DEM side (SOIL particles + Verlet integrator).
 soil_core   = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37", default-features = false, features = ["precision-double"] }
 soil_print = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37", default-features = false, features = ["precision-double"] }
