@@ -25,15 +25,12 @@ members = ["crates/dem_cfd"]
 # `soil_core::Atom` type across the seam.
 #
 # Every substrate is pinned by commit, and the grass and field commits are the ones
-# dev_field_efvm uses, so the default features resolve to one copy of each.
+# dev_field_efvm uses and the soil commit is the one dirt uses, so every feature
+# resolves to one copy of each.
 # There is deliberately no [patch] and no relative sibling path dep: CI rejects
 # sibling path deps, so a green build cannot rest on an uncommitted local checkout.
 # Move the pins together: two copies of a substrate do not compile.
 # Declared once here so crates/dem_cfd and the example host agree on every source.
-#
-# KNOWN EXCEPTION: the optional `resolved-ibm` feature resolves two copies of soil,
-# because the pinned dirt itself pins soil 70cf05fb. `cfd_ibm_fiber` therefore does
-# not compile until dirt pins the soil commit below. See examples/VALIDATION.md.
 # ---------------------------------------------------------------------------
 [workspace.dependencies]
 # The reusable unresolved DEM<->CFD coupling layer.
@@ -49,8 +46,8 @@ soil_core   = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea9
 soil_derive = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37" }
 soil_verlet = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37", default-features = false, features = ["precision-double"] }
 # DEM side (dirt bonded-particle model) — the resolved-IBM fiber example only.
-dirt_bond = { git = "https://github.com/SueHeir/dirt.git", rev = "337eec8e470a1c1d455d7431293a941055b9ffea", default-features = false, features = ["precision-double"] }
-dirt_atom = { git = "https://github.com/SueHeir/dirt.git", rev = "337eec8e470a1c1d455d7431293a941055b9ffea", default-features = false, features = ["precision-double"] }
+dirt_bond = { git = "https://github.com/SueHeir/dirt.git", rev = "53a8a807fa7446d3efe9b68d6e241fc0a0e09713", default-features = false, features = ["precision-double"] }
+dirt_atom = { git = "https://github.com/SueHeir/dirt.git", rev = "53a8a807fa7446d3efe9b68d6e241fc0a0e09713", default-features = false, features = ["precision-double"] }
 # Shared substrates + framework (pinned to match dev_field_efvm/soil/dirt so every crate unifies to one copy).
 field_core      = { git = "https://github.com/SueHeir/field.git", rev = "67b8701707512c13a473ba93da6be22fee02d2bb" }
 grass_app       = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }

@@ -36,7 +36,7 @@ The feature-gated commands were run in a separate `CARGO_TARGET_DIR` so the `mpi
 feature unification could not perturb the default-feature binaries used for the
 validation gates.
 
-**Re-run on 2026-12-26 on the current pins** (soil `f3809d9`, dirt `337eec8e`,
+**Re-run on 2026-12-26 on the current pins** (soil `f3809d9`, dirt `53a8a807`,
 dev_field_efvm `ddccf51b`, field `67b87017`, grass `3e00781a`): the workspace tests, the
 `mpi-routing` tests, and `routed_dem_cfd` on 1 and 5 ranks pass, and every number below is
 unchanged. `routed_dem_cfd` on 2 or 4 ranks stops with `expected 1 (local) or 5 (split)`,
@@ -306,8 +306,8 @@ provenance result for the figures.
 
 Two caveats:
 
-- `examples/cfd_ibm_fiber/plot.py` exits **101**, because the example does not build until dirt
-  moves its soil pin. With dirt moved in a local copy the script runs and writes the figure.
+- `examples/cfd_ibm_fiber/plot.py` exited **101** then and exits **0** on the current pins. Its
+  committed figure was not regenerated and shows the previous record.
 - `examples/adaptive_umf_strategy/plot.py` writes an untracked
   `plots/adaptive_umf_strategy.log` as a side effect. It is not in `.gitignore`, so a
   reviewer who regenerates figures will see a spurious untracked file.
@@ -399,16 +399,11 @@ to `main`, every PR, and manual dispatch:
 
 Every crate must resolve grass/soil/field to **one** shared source so the DEM and CFD
 sub-Apps share exactly one `grass_app::App` and one `soil_core::Atom` across the seam. The
-default-feature graph satisfies this: every substrate is pinned by commit, the grass and
-field commits are the ones dev_field_efvm uses, and there is no `[patch]` and no sibling
+graph satisfies this with every feature: every substrate is pinned by commit, the grass and
+field commits are the ones dev_field_efvm uses, the soil commit is the one dirt uses, and there is no `[patch]` and no sibling
 `path = "../"` dep. The pins have to move together: with dev_field_efvm followed at
 `branch = "main"` and field pinned here, a fresh resolve gave two copies of `field_core`
 once upstream moved, and `dem_cfd` stopped compiling (7 trait errors).
-
-The `resolved-ibm` feature **violates** it: dirt `337eec8e` pins soil `70cf05fb`, so the
-graph has two copies of `soil_core` and `examples/cfd_ibm_fiber` fails to compile (exit
-101). Details and the upstream change are in
-[`VALIDATION.md`](VALIDATION.md#cfd_ibm_fiber--tirado--garcía-de-la-torre-slender-body-drag-anisotropy).
 
 ### Validation harness
 
@@ -418,10 +413,11 @@ graph has two copies of `soil_core` and `examples/cfd_ibm_fiber` fails to compil
 | mode | gates | exit |
 |---|---|---|
 | `smoke` (every push/PR by intent) | `settling_sphere`, `implicit_added_mass` | **0** |
-| `full` (scheduled / on demand) | + `fixed_bed_ergun`, `fluidized_bed_umf`, `adaptive_umf_strategy`, `cfd_ibm_fiber` | **101** — the five gates before `cfd_ibm_fiber` pass, then it fails to compile |
+| `full` (scheduled / on demand) | + `fixed_bed_ergun`, `fluidized_bed_umf`, `adaptive_umf_strategy`, `cfd_ibm_fiber` | **0** — but the `cfd_ibm_fiber` PASS is transient and WITHHELD |
 
-Failing closed at that gate rather than skipping it is the correct behaviour, and `set -euo
-pipefail` guarantees it.
+`set -euo pipefail` stops the script at the first gate that fails. It cannot tell a WITHHELD
+gate from a passed one, so read `full` together with
+[`VALIDATION.md`](VALIDATION.md#cfd_ibm_fiber--tirado--garcía-de-la-torre-slender-body-drag-anisotropy).
 
 ### What build verification is missing
 
@@ -451,7 +447,8 @@ pipefail` guarantees it.
   divergence.
 - **Wire-format robustness is untested** — no truncated, oversized, or mismatched payload
   cases.
-- **Resolved IBM is entirely dark**: `cfd_ibm_fiber` neither builds nor plots.
+- **Resolved IBM has no steady result**: `cfd_ibm_fiber` builds and runs, but its PASS is
+  WITHHELD.
 - **`hello_dem_cfd` has no gate at all.** It runs (exit 0, prints
   `particle height after coupling: 0.013051 m`) and is a teaching example; nothing checks
   the number.
