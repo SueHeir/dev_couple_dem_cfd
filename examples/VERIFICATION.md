@@ -36,12 +36,17 @@ The feature-gated commands were run in a separate `CARGO_TARGET_DIR` so the `mpi
 feature unification could not perturb the default-feature binaries used for the
 validation gates.
 
-**Re-run on 2026-12-26 on the current pins** (soil `f3809d9`, dirt `53a8a807`,
+**Re-run on 2026-12-26 on the pins of that date** (soil `f3809d9`, dirt `53a8a807`,
 dev_field_efvm `cb98ab45`, field `67b87017`, grass `3e00781a`): the workspace tests, the
 `mpi-routing` tests, and `routed_dem_cfd` on 1 and 5 ranks pass, and the numbers below
 are those of these pins. `routed_dem_cfd` on 2 or 4 ranks stops with `expected 1 (local) or 5 (split)`,
 because its topology declares 3 + 2 ranks. Re-running the five default-feature `plot.py` scripts
 changed one committed file, `settling_sphere/plots/terminal_velocity.png`, which was regenerated.
+
+**Run again on the new pins on 2026-12-31, same results** (soil `b07b3dd`, dirt `aeb6f59`, the others
+unchanged): `implicit_added_mass` and `adaptive_umf_strategy` print the same output on the old and
+the new pins, apart from timings. The workspace tests, the `mpi-routing` tests, and
+`routed_dem_cfd` on 1 and 5 ranks pass on the new pins.
 
 ---
 
@@ -316,7 +321,7 @@ provenance result for the figures.
 
 Two caveats:
 
-- `examples/cfd_ibm_fiber/plot.py` exited **101** then and exits **0** on the current pins. It takes
+- `examples/cfd_ibm_fiber/plot.py` exited **101** then and exits **0** on the pins of 2026-12-26. It takes
   about an hour. Its figure was drawn by the same script from the saved output of the run.
 - `examples/adaptive_umf_strategy/plot.py` writes an untracked
   `plots/adaptive_umf_strategy.log` as a side effect. It is not in `.gitignore`, so a
