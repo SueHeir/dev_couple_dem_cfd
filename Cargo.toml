@@ -42,12 +42,12 @@ cfd_solver   = { package = "field_efvm_solver",   git = "https://github.com/SueH
 cfd_state    = { package = "field_efvm_state",    git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
 cfd_boundary = { package = "field_efvm_boundary", git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
 # DEM side (SOIL particles + Verlet integrator).
-soil_core   = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37", default-features = false, features = ["precision-double"] }
-soil_print = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37", default-features = false, features = ["precision-double"] }
-soil_verlet = { git = "https://github.com/SueHeir/soil.git", rev = "f3809d908ea98fe3439163694150df7ecba78f37", default-features = false, features = ["precision-double"] }
+soil_core   = { git = "https://github.com/SueHeir/soil.git", rev = "b07b3dd4b9bdb8c1394e6f1e5048654dcce4f197", default-features = false, features = ["precision-double"] }
+soil_print = { git = "https://github.com/SueHeir/soil.git", rev = "b07b3dd4b9bdb8c1394e6f1e5048654dcce4f197", default-features = false, features = ["precision-double"] }
+soil_verlet = { git = "https://github.com/SueHeir/soil.git", rev = "b07b3dd4b9bdb8c1394e6f1e5048654dcce4f197", default-features = false, features = ["precision-double"] }
 # DEM side (dirt bonded-particle model) — the resolved-IBM fiber example only.
-dirt_bond = { git = "https://github.com/SueHeir/dirt.git", rev = "53a8a807fa7446d3efe9b68d6e241fc0a0e09713", default-features = false, features = ["precision-double"] }
-dirt_atom = { git = "https://github.com/SueHeir/dirt.git", rev = "53a8a807fa7446d3efe9b68d6e241fc0a0e09713", default-features = false, features = ["precision-double"] }
+dirt_bond = { git = "https://github.com/SueHeir/dirt.git", rev = "aeb6f5927cede3f26daca98604f9b264fb684771", default-features = false, features = ["precision-double"] }
+dirt_atom = { git = "https://github.com/SueHeir/dirt.git", rev = "aeb6f5927cede3f26daca98604f9b264fb684771", default-features = false, features = ["precision-double"] }
 # Shared substrates + framework (pinned to match dev_field_efvm/soil/dirt so every crate unifies to one copy).
 field_core      = { git = "https://github.com/SueHeir/field.git", rev = "67b8701707512c13a473ba93da6be22fee02d2bb" }
 grass_app       = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
