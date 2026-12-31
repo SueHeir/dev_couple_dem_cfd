@@ -29,7 +29,7 @@ In decreasing strength:
 | **Analytical** | a closed-form reference derived outside the implemented closure (e.g. Stokes 1851, Archimedes). |
 | **Published theory** | a theoretical result from the literature for the same geometry (e.g. Tirado & García de la Torre slender-body friction ratios). |
 | **Published correlation** | an empirical fit from the literature (Ergun 1952, Wen & Yu 1966). Agreement is bounded below by the correlation's own experimental scatter — Wen & Yu report ≈34% — so a few-percent "error" against one is not few-percent physical accuracy. |
-| **Correlation-vs-correlation** | the *measured* path uses one published closure (MacDonald et al. 1979) and the *reference* is a different published closure (Ergun / Wen & Yu). The two share no fitted constant, so the comparison is not self-referential — but neither side is data, and the expected difference is fixed by arithmetic on the two constant sets (see the audit below). This is the tier of the entire packed-bed and fluidization family. |
+| **Correlation-vs-correlation** | the *measured* path uses one published closure (Macdonald et al. 1979) and the *reference* is a different published closure (Ergun / Wen & Yu). The two share no fitted constant, so the comparison is not self-referential — but neither side is data, and the expected difference is fixed by arithmetic on the two constant sets (see the audit below). This is the tier of the entire packed-bed and fluidization family. |
 | **Self-consistent** | the measured value reproduces the analytic form of its own closure. Verifies assembly, not physics. |
 | **Cross-code** | agreement with an independently written solver. **This repository has no cross-code comparison at all.** Nothing here has been run against OpenFOAM, CFDEM/LIGGGHTS, MFiX, or any other DEM-CFD code. That is the single largest gap in the ledger. |
 
@@ -161,7 +161,7 @@ Read this preamble before any number in this tier.
 
 **The measured path and the reference are both published correlations, and their
 difference is fixed before the solver runs.** The seam assembles its force from the
-MacDonald et al. (1979) "Ergun revisited" closure (180 / 1.8, `drag::macdonald_beta`); the
+Macdonald et al. (1979) "Ergun revisited" closure (180 / 1.8, `drag::macdonald_beta`); the
 reference is Ergun (1952) (150 / 1.75) or Wen & Yu (1966), which is Ergun-derived. They
 share no fitted constant, so the comparison is genuinely not self-referential — that was
 the design intent, and it is correctly implemented. But both sides are correlations, and
@@ -186,7 +186,7 @@ Every point of both sweeps is reproduced to the last printed digit by arithmetic
 The curve interpolates between the viscous limit 180/150 = **1.200** (20.0 % error) and
 the inertial limit 1.8/1.75 = **1.0286** (2.86 % error), weighted by the viscous:inertial
 split the example itself prints. Likewise for fluidization: the measured
-`U_mf = 0.51375 m/s` equals the closed-form MacDonald incipient-fluidization balance to
+`U_mf = 0.51375 m/s` equals the closed-form Macdonald incipient-fluidization balance to
 all five printed digits (`reference::u_mf_balance(180, 1.8, …) = 0.51375`), and the gated
 4.51 % is exactly `|0.51375 − 0.53804| / 0.53804`.
 
@@ -209,8 +209,8 @@ all five printed digits (`reference::u_mf_balance(180, 1.8, …) = 0.51375`), an
 
 ## `fixed_bed_ergun` — Ergun (1952) packed-bed pressure drop
 
-**Tier:** Correlation-vs-correlation (MacDonald 1979 measured, Ergun 1952 reference).
-**References:** S. Ergun, *Chem. Eng. Prog.* 48(2):89–94 (1952); I. F. MacDonald, M. S.
+**Tier:** Correlation-vs-correlation (Macdonald 1979 measured, Ergun 1952 reference).
+**References:** S. Ergun, *Chem. Eng. Prog.* 48(2):89–94 (1952); I. F. Macdonald, M. S.
 El-Sayed, K. Mow, F. A. L. Dullien, *Ind. Eng. Chem. Fundam.* 18(3):199–208 (1979).
 **Harness:** `examples/manifest.toml` id `fixed_bed_ergun`, mode `full`.
 **Result source:** **run** (both configs, exit 0 each).
@@ -242,7 +242,7 @@ drives the drag.
 
 ![fixed-bed Ergun relative error](fixed_bed_ergun/plots/ergun_relative_error.png)
 
-*MacDonald-seam pressure drop vs the Ergun reference across the Reynolds sweep, the 25 %
+*Macdonald-seam pressure drop vs the Ergun reference across the Reynolds sweep, the 25 %
 pass line, and the corrupted-ε-power negative control. Latest run: PASS (ε = 0.40). The
 committed figure regenerates byte-identically.*
 
@@ -268,8 +268,8 @@ committed figure regenerates byte-identically.*
 
 ## `fluidized_bed_umf` — Wen & Yu (1966) minimum fluidization velocity
 
-**Tier:** Correlation-vs-correlation (MacDonald 1979 measured, Wen & Yu 1966 reference).
-**References:** C. Y. Wen and Y. H. Yu, *AIChE J.* 12(3):610–612 (1966); MacDonald et al.
+**Tier:** Correlation-vs-correlation (Macdonald 1979 measured, Wen & Yu 1966 reference).
+**References:** C. Y. Wen and Y. H. Yu, *AIChE J.* 12(3):610–612 (1966); Macdonald et al.
 (1979); Ergun (1952) as a reported bracket only. Full citations in
 [`fluidized_bed_umf/data/references.md`](fluidized_bed_umf/data/references.md).
 **Harness:** `examples/manifest.toml` id `fluidized_bed_umf`, mode `full`.
@@ -295,7 +295,7 @@ integrated `a_z` sweep. `Ar = 90 789.7`.
 | two-way momentum residual | ≤ 1e-6 | **9.31e-14** | PASS |
 
 Reported brackets (not gates): Ergun exact balance 0.56078 m/s (+4.23 % vs Wen & Yu),
-MacDonald exact balance 0.51375 m/s (−4.51 %).
+Macdonald exact balance 0.51375 m/s (−4.51 %).
 
 ![fluidized-bed U_mf vs Wen & Yu](fluidized_bed_umf/plots/umf_wen_yu.png)
 
@@ -306,9 +306,9 @@ reference, the 15 % band, and the two negative-control shifts. Latest run: PASS.
 
 **Honest read.**
 
-- **The gated number is the MacDonald closed form.** Measured 0.51375 m/s *is* the
-  printed MacDonald exact balance 0.51375 m/s — the example says as much
-  (`<- the seam should measure this`). The 4.51 % is the MacDonald-vs-Wen-&-Yu constant
+- **The gated number is the Macdonald closed form.** Measured 0.51375 m/s *is* the
+  printed Macdonald exact balance 0.51375 m/s — the example says as much
+  (`<- the seam should measure this`). The 4.51 % is the Macdonald-vs-Wen-&-Yu constant
   offset. What the coupled run adds is that the live seam plus the Verlet integrator
   reproduce that algebraic balance; that is assembly verification.
 - **Wen & Yu's own scatter is ≈34 %**, far wider than the 15 % band. Passing at 4.51 % is
@@ -362,7 +362,7 @@ byte-identically.*
 
 - The scientific content is identical to `fluidized_bed_umf` and inherits every weakness
   there: no contacts, onset only, correlation-vs-correlation, and a gated number equal to
-  the MacDonald closed form. All three strategies return the *same* dynamic `U_mf` to five
+  the Macdonald closed form. All three strategies return the *same* dynamic `U_mf` to five
   digits, which is the point — but it also means the science gate cannot discriminate
   between them.
 - The discriminating result (5.25× residual reduction) is a statement about the coupling
@@ -473,7 +473,7 @@ a plateau, so the earlier PASS was transient. In the committed run:
 | `settling_sphere` | Stokes (1851) closed form | Analytical | 6 % | 2.79 % (**run**, exit 0) | PASS; band 6 % is wider than the 3.6 % SN-vs-Stokes offset it should resolve, and the sharper 0.82 % SN balance is printed but not gated; single point at Re = 0.13 |
 | `fixed_bed_ergun` (ε = 0.40) | Ergun (1952) | Correlation-vs-correlation | 25 % | 5.63–19.78 % (**run**, exit 0) | PASS; error curve reproduced exactly by closed-form arithmetic — assembly gate, not physics; static bed, perfect FCC lattice |
 | `fixed_bed_ergun` (ε = 0.50) | Ergun (1952) | Correlation-vs-correlation | 25 % | 5.23–19.74 % (**run**, exit 0) | PASS but **not in the manifest or `run.sh`**, so the two-porosity ε³ argument is unenforced |
-| `fluidized_bed_umf` | Wen & Yu (1966) | Correlation-vs-correlation | 15 % | 4.51 % (**run**, exit 0) | PASS; gated value equals the MacDonald closed form; **no contact forces at all**; onset only over 1 ms; Wen & Yu's own scatter is ≈34 % |
+| `fluidized_bed_umf` | Wen & Yu (1966) | Correlation-vs-correlation | 15 % | 4.51 % (**run**, exit 0) | PASS; gated value equals the Macdonald closed form; **no contact forces at all**; onset only over 1 ms; Wen & Yu's own scatter is ≈34 % |
 | `adaptive_umf_strategy` | Wen & Yu (1966) | Correlation-vs-correlation | 15 % | 4.51 % (**run**, exit 0) | PASS; inherits every `fluidized_bed_umf` weakness; the 5.25× residual result has no external reference |
 | `cfd_ibm_fiber` | Tirado & García de la Torre; Archimedes | Published theory + Analytical | 8 % ratio, 3 % buoyancy | 2.63 % / 1.21 % (**run** 2026-12-26, 51200 stages) | PASS on a settled result; the ratio depends on the Reynolds number (1.244 at 0.25, 1.386 at 0.5) and only the lower one is gated; ratio-only check at `d/dx = 4` |
 | `hello_dem_cfd` | none | teaching example | none | runs, exit 0 (prints `0.013051 m`) | Not a validation; no gate, no reference |
@@ -511,13 +511,13 @@ FOLLOWUP: bench_dem_cfd_drag_curve — add examples/bench_dem_cfd_drag_curve/ sw
 
 **3. The void-fraction (ε) dependence of the drag has no reference outside the
 Ergun family.** ε enters as ε³ and is the single most leveraged input in the force
-assembly, yet it is only ever checked by comparing MacDonald (180/1.8) with Ergun
+assembly, yet it is only ever checked by comparing Macdonald (180/1.8) with Ergun
 (150/1.75) — two fits of the same 1950s data set. The modern independent references are
 Di Felice (1994) and the lattice-Boltzmann/DNS correlations of Hill–Koch–Ladd (2001) and
 Beetstra et al. (2007).
 
 ```
-FOLLOWUP: bench_dem_cfd_voidage_drag — add examples/bench_dem_cfd_voidage_drag/ sweeping eps in [0.4, 0.95] at fixed Re_p and comparing the assembled interphase force with the Di Felice (1994) and Beetstra et al. (2007) DNS-derived drag correlations, which share no constant with the Ergun family; commit the digitized reference tables under data/ with provenance and uncertainty, pre-register the band, and record FAIL honestly if MacDonald departs from the DNS correlations in the intermediate-voidage range, since that departure is itself the finding.
+FOLLOWUP: bench_dem_cfd_voidage_drag — add examples/bench_dem_cfd_voidage_drag/ sweeping eps in [0.4, 0.95] at fixed Re_p and comparing the assembled interphase force with the Di Felice (1994) and Beetstra et al. (2007) DNS-derived drag correlations, which share no constant with the Ergun family; commit the digitized reference tables under data/ with provenance and uncertainty, pre-register the band, and record FAIL honestly if Macdonald departs from the DNS correlations in the intermediate-voidage range, since that departure is itself the finding.
 ```
 
 **4. The fluidized bed has no granular mechanics.** `seam::bed_force` is

@@ -24,7 +24,7 @@ cargo run --release --example implicit_added_mass -- examples/implicit_added_mas
 if [ "$MODE" = "full" ]; then
   # --- Full gates: heavier bed/fiber couplings. Scheduled / on-demand only. ---
 
-  # Ergun (1952) packed-bed pressure drop across a Reynolds sweep (MacDonald control).
+  # Ergun (1952) packed-bed pressure drop across a Reynolds sweep (Macdonald control).
   cargo run --release --example fixed_bed_ergun -- examples/fixed_bed_ergun/config.toml
 
   # Wen & Yu (1966) minimum fluidization via live net-force bisection (neg controls).

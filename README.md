@@ -77,7 +77,7 @@ its plumbing:
 ```
 crates/dem_cfd/          the reusable coupling layer
   config   [gas]/[particle]/[mesh]/[packing] blocks
-  drag     void-fraction β closures (MacDonald/Ergun) + SeamMode
+  drag     void-fraction β closures (Macdonald/Ergun) + SeamMode
   reference Wen&Yu / Ergun / Archimedes (kept out of the measured path)
   bed      deposit packing → coarse mesh, impose flow, momentum sink, FCC packing
   seam     grass_multi scaffold: seam resources, CFD base, couple_two_way(), accessors

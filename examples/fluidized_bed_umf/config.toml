@@ -11,7 +11,7 @@
 # distributor); above U_mf a_z>0 (bed lifts / fluidizes); the zero-crossing is
 # incipient fluidization.
 #
-# MEASURED drag = INDEPENDENT MacDonald et al. (1979) 180/1.8 closure assembled
+# MEASURED drag = INDEPENDENT Macdonald et al. (1979) 180/1.8 closure assembled
 # through the seam (drag + the pressure-gradient / generalized-buoyancy force);
 # REFERENCE = Wen & Yu (1966) U_mf (Ergun-based, 33.7/0.0408). The two share no
 # constant, so the ~4.5% agreement is genuine, not a tautology, and well inside
@@ -19,7 +19,7 @@
 # (A) dropping the pressure-gradient force (a real CFD-DEM mistake) shifts U_mf by
 # ~1/eps (~+80%); (B) the eps^2-instead-of-eps^3 reduction bug (~-53%).
 #
-# References: Wen & Yu 1966; Ergun 1952; MacDonald et al. 1979; Goniva et al. 2012.
+# References: Wen & Yu 1966; Ergun 1952; Macdonald et al. 1979; Goniva et al. 2012.
 
 [gas]
 rho = 1.2          # kg/m^3 (air)
@@ -58,9 +58,9 @@ dt = 5.0e-5        # s (coupling / integration timestep)
 settle_steps = 20  # coupled steps from rest to measure a_z(U) (t = 1 ms; motion negligible)
 
 [validation]
-tol_rel_umf = 0.15       # |U_mf_meas - U_mf_WenYu|/U_mf_WenYu; brackets the MacDonald-vs-Wen&Yu closure spread, << Wen&Yu's ~34% scatter
+tol_rel_umf = 0.15       # |U_mf_meas - U_mf_WenYu|/U_mf_WenYu; brackets the Macdonald-vs-Wen&Yu closure spread, << Wen&Yu's ~34% scatter
 umf_err_floor = 0.01     # measured rel.err must be > this (independent closure => genuinely non-zero, not a tautology)
 tol_handoff = 0.03       # |a_z_meas - a_z_force|/g per point: integrator delivers the seam force to the moving bed
-eps_max = 0.5            # dense packed-bed (Ergun/MacDonald) regime requires eps <= 0.5
+eps_max = 0.5            # dense packed-bed (Ergun/Macdonald) regime requires eps <= 0.5
 tol_momentum = 1.0e-6    # two-way momentum-exchange conservation (sanity)
 tol_deposit_cell = 0.02  # worst |eps_cell(deposit) - eps_bed|/eps_bed; the field DRIVES the drag

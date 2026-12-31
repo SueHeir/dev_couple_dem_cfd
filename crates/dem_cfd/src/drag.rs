@@ -2,7 +2,7 @@
 //! that selects between them / injects the negative-control faults. These are the
 //! packed-bed drag laws every unresolved DEM↔CFD bed reuses verbatim.
 
-/// MacDonald et al. (1979) interphase coefficient β — the "Ergun revisited" 180/1.8
+/// Macdonald et al. (1979) interphase coefficient β — the "Ergun revisited" 180/1.8
 /// re-fit. The INDEPENDENT measured closure (shares no constant with Wen & Yu 1966).
 pub fn macdonald_beta(eps: f64, rho_f: f64, mu: f64, d: f64, rel_speed: f64) -> f64 {
     let eps = eps.clamp(1e-6, 1.0);
@@ -26,7 +26,7 @@ pub fn ergun_beta(eps: f64, rho_f: f64, mu: f64, d: f64, rel_speed: f64) -> f64 
 /// at their default.
 #[derive(Clone, Copy)]
 pub struct SeamMode {
-    /// `true` → MacDonald(1979) measured closure; `false` → Ergun(1952) constants
+    /// `true` → Macdonald(1979) measured closure; `false` → Ergun(1952) constants
     /// (the reported bracket / baseline, never the pass gate).
     pub macdonald: bool,
     /// Negative control A (fluidized only): drop the ∇P (pressure-gradient buoyancy)

@@ -68,7 +68,7 @@
 //! ## Non-tautology (independent measured closure)
 //!
 //! Exactly as in `fixed_bed_ergun`, the **measured** drag is assembled from the
-//! *independent* **MacDonald et al. (1979)** packed-bed closure (`180 / 1.8`), which
+//! *independent* **Macdonald et al. (1979)** packed-bed closure (`180 / 1.8`), which
 //! shares **no constant** with the Ergun-based Wen & Yu (1966) reference
 //! (`150 / 1.75` → `33.7 / 0.0408`). The resulting `U_mf` therefore differs from
 //! Wen & Yu by a genuine, non-zero spread (≈ 4.5 % here) — the documented
@@ -90,7 +90,7 @@
 //! ```
 //!
 //! The shared unresolved DEM↔CFD machinery — the `[gas]`/`[particle]`/`[mesh]`/
-//! `[packing]` config blocks, the MacDonald/Ergun β closures and [`SeamMode`], the
+//! `[packing]` config blocks, the Macdonald/Ergun β closures and [`SeamMode`], the
 //! Wen&Yu/Archimedes references, void-fraction deposition, the interstitial-flow /
 //! momentum-sink plumbing, and the `grass_multi` two-way seam scaffold — lives in
 //! the `dem_cfd` crate. What remains here is this case's *force model* (drag + ∇P +
@@ -100,7 +100,7 @@
 //! * C.Y. Wen & Y.H. Yu, "A generalized method for predicting the minimum
 //!   fluidization velocity", *AIChE J.* 12(3):610–612 (1966).
 //! * S. Ergun, "Fluid flow through packed columns", *Chem. Eng. Prog.* 48(2):89 (1952).
-//! * I.F. MacDonald, M.S. El-Sayed, K. Mow, F.A.L. Dullien, "Flow through Porous
+//! * I.F. Macdonald, M.S. El-Sayed, K. Mow, F.A.L. Dullien, "Flow through Porous
 //!   Media — the Ergun Equation Revisited", *Ind. Eng. Chem. Fundam.* 18(3):199 (1979).
 //! * C. Goniva et al., "Influence of rolling friction on single spout fluidized bed
 //!   simulation", *Particuology* 10(5):582–591 (2012) — CFDEM CFD–DEM validation.
@@ -152,7 +152,7 @@ struct StrategyCfg {
 
 #[derive(Deserialize, Default)]
 struct ValidationCfg {
-    /// |U_mf_meas − U_mf_WenYu| / U_mf_WenYu. Brackets the documented MacDonald(1979)-
+    /// |U_mf_meas − U_mf_WenYu| / U_mf_WenYu. Brackets the documented Macdonald(1979)-
     /// vs-Wen&Yu(1966) closure spread; well inside Wen&Yu's own ~34% scatter.
     tol_rel_umf: f64,
     /// The measured rel.err must be at least this (non-tautology floor: an
@@ -162,7 +162,7 @@ struct ValidationCfg {
     /// point — the two-way handoff: the integrator must deliver the seam force to
     /// the freely-moving DEM bed.
     tol_handoff: f64,
-    /// Regime gate: packed-bed (dense Ergun/MacDonald) branch requires ε ≤ this.
+    /// Regime gate: packed-bed (dense Ergun/Macdonald) branch requires ε ≤ this.
     eps_max: f64,
     /// Two-way momentum-exchange conservation tolerance (sink vs −ΣF_drag·dt).
     tol_momentum: f64,
@@ -416,7 +416,7 @@ fn main() {
     let dx = (v_bed / n_cells).cbrt();
 
     println!("# Adaptive coupling strategy near U_mf — unresolved DEM-CFD seam");
-    println!("# MEASURED drag: INDEPENDENT MacDonald et al. (1979) closure (180/1.8), assembled through the seam");
+    println!("# MEASURED drag: INDEPENDENT Macdonald et al. (1979) closure (180/1.8), assembled through the seam");
     println!(
         "# REFERENCE:     Wen & Yu (1966) correlation  Re_mf = sqrt(33.7^2 + 0.0408 Ar) - 33.7"
     );
@@ -446,12 +446,12 @@ fn main() {
         "# macro_dt = {:.3e} s   macro_steps = {}",
         flow.macro_dt, flow.macro_steps
     );
-    println!("# U_mf (MacDonald 1979 exact balance)       = {u_mac:.5} m/s  ({:+.2}% vs Wen&Yu)  <- the seam should measure this",
+    println!("# U_mf (Macdonald 1979 exact balance)       = {u_mac:.5} m/s  ({:+.2}% vs Wen&Yu)  <- the seam should measure this",
         100.0 * (u_mac / u_wy - 1.0));
     println!("#");
 
     // ── (1) Measure U_mf through the LIVE seam: bisection on the net bed force
-    // read back at rest (MacDonald closure, full physics). f_net(U) = ΣF_fluid_z − W_full.
+    // read back at rest (Macdonald closure, full physics). f_net(U) = ΣF_fluid_z − W_full.
     let mode = SeamMode::default();
     // Bracket then bisect.
     let (mut lo, mut hi) = (1e-4, 10.0);
@@ -552,7 +552,7 @@ fn main() {
 
     println!("#");
     println!("# ── result ─────────────────────────────────────────────");
-    println!("# U_mf MEASURED (seam, MacDonald via live net-force bisection): {u_mf_seam:.5} m/s",);
+    println!("# U_mf MEASURED (seam, Macdonald via live net-force bisection): {u_mf_seam:.5} m/s",);
     println!(
         "# U_mf Wen&Yu (1966) REFERENCE:                                 {u_wy:.5} m/s   rel.err {:.2}%  (tol {:.1}%)",
         100.0 * rel_umf, 100.0 * valid.tol_rel_umf
@@ -574,7 +574,7 @@ fn main() {
         }
     }
     println!(
-        "# non-tautology: measured rel.err {:.2}% is genuinely > {:.1}% floor (independent MacDonald closure, not self-comparison)",
+        "# non-tautology: measured rel.err {:.2}% is genuinely > {:.1}% floor (independent Macdonald closure, not self-comparison)",
         100.0 * rel_umf, 100.0 * valid.umf_err_floor
     );
     println!(

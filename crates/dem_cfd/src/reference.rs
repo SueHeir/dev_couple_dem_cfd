@@ -18,8 +18,8 @@ pub fn u_mf_wen_yu(rho_f: f64, rho_p: f64, g: f64, d: f64, mu: f64) -> f64 {
 /// Superficial velocity at which a packed-bed pressure drop (`c1` viscous, `c2`
 /// inertial constants, porosity `eps`) equals the buoyant weight per unit length
 /// `(1−ε)(ρ_p−ρ_f)g` — the incipient-fluidization criterion. Closed form of the
-/// Ergun/MacDonald quadratic `a_inert U² + a_visc U − target = 0`. Used for the
-/// analytic Ergun/MacDonald brackets reported alongside a SEAM-measured U_mf.
+/// Ergun/Macdonald quadratic `a_inert U² + a_visc U − target = 0`. Used for the
+/// analytic Ergun/Macdonald brackets reported alongside a SEAM-measured U_mf.
 #[allow(clippy::too_many_arguments)]
 pub fn u_mf_balance(
     c1: f64,

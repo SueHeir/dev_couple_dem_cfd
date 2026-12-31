@@ -1,6 +1,6 @@
 # References
 
-The measured bed force uses the independent MacDonald packed-bed closure through
+The measured bed force uses the independent Macdonald packed-bed closure through
 the live DEM-CFD seam. The validation reference is Wen & Yu's minimum
 fluidization correlation:
 
@@ -14,7 +14,7 @@ Sources:
 
 - C.Y. Wen and Y.H. Yu, "A generalized method for predicting the minimum
   fluidization velocity", AIChE Journal 12(3):610-612, 1966.
-- I.F. MacDonald, M.S. El-Sayed, K. Mow, F.A.L. Dullien, "Flow through Porous
+- I.F. Macdonald, M.S. El-Sayed, K. Mow, F.A.L. Dullien, "Flow through Porous
   Media - the Ergun Equation Revisited", Industrial & Engineering Chemistry
   Fundamentals 18(3):199-208, 1979.
 - S. Ergun, "Fluid flow through packed columns", Chemical Engineering Progress

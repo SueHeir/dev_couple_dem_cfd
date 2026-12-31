@@ -26,7 +26,7 @@
 //!
 //! This version breaks that self-comparison. The **measured** per-particle drag is
 //! assembled through the seam from an **independent** packed-bed closure —
-//! **MacDonald et al. (1979)**, the "Ergun equation revisited" re-fit of the
+//! **Macdonald et al. (1979)**, the "Ergun equation revisited" re-fit of the
 //! Blake–Kozeny / Burke–Plummer constants to a much larger data set, which
 //! recommends `180` (viscous) and `1.8` (inertial) in place of Ergun's `150` and
 //! `1.75` (see [`dem_cfd::drag::macdonald_beta`]). Those constants come from data
@@ -39,8 +39,8 @@
 //! ### What that makes falsifiable
 //!
 //! The pass gate is `|dP/L_meas − dP/L_Ergun| / dP/L_Ergun ≤ tol` with `tol` set to
-//! bracket the *documented* MacDonald-vs-Ergun spread. This is **not** a test of
-//! the drag constants (Ergun's `150/1.75` and MacDonald's `180/1.8` are two
+//! bracket the *documented* Macdonald-vs-Ergun spread. This is **not** a test of
+//! the drag constants (Ergun's `150/1.75` and Macdonald's `180/1.8` are two
 //! literature fits; neither is "the" truth). It tests that the unresolved seam's
 //! **assembly** — deposit a discrete packing to a per-cell void fraction, read the
 //! interstitial slip `u_g = U/ε`, evaluate a per-particle drag, sum it, and reduce
@@ -95,7 +95,7 @@
 //!     examples/fixed_bed_ergun/config.toml
 //! ```
 //!
-//! The shared unresolved DEM↔CFD machinery — config blocks, the MacDonald/Ergun β
+//! The shared unresolved DEM↔CFD machinery — config blocks, the Macdonald/Ergun β
 //! closures + [`SeamMode`], the Ergun references, void-fraction deposition, the
 //! interstitial-flow / momentum-sink plumbing, FCC packing, and the seam resources —
 //! lives in the `dem_cfd` crate. This case keeps its STATIC topology (a two-phase
@@ -103,7 +103,7 @@
 //!
 //! References:
 //! * S. Ergun, "Fluid flow through packed columns", *Chem. Eng. Prog.* 48(2):89–94 (1952).
-//! * I.F. MacDonald, M.S. El-Sayed, K. Mow, F.A.L. Dullien, "Flow through Porous
+//! * I.F. Macdonald, M.S. El-Sayed, K. Mow, F.A.L. Dullien, "Flow through Porous
 //!   Media — the Ergun Equation Revisited", *Ind. Eng. Chem. Fundam.* 18(3):199–208 (1979).
 
 use cfd_eos::{Eos, EosResource};
@@ -134,7 +134,7 @@ struct FlowCfg {
 #[derive(Deserialize, Default)]
 struct ValidationCfg {
     /// |dP/L_measured − dP/L_Ergun| / dP/L_Ergun, per sweep point. Set to bracket
-    /// the documented MacDonald(1979)-vs-Ergun(1952) inter-correlation spread.
+    /// the documented Macdonald(1979)-vs-Ergun(1952) inter-correlation spread.
     tol_rel_ergun: f64,
     /// Regime gate: packed-bed (dense) branch requires ε ≤ this.
     eps_max: f64,
@@ -353,7 +353,7 @@ fn main() {
     let parts_per_cell = n as f64 / n_cells;
 
     println!("# Fixed-bed pressure drop vs Ergun (1952) — unresolved DEM-CFD seam");
-    println!("# MEASURED drag: INDEPENDENT MacDonald et al. (1979) closure (180/1.8), assembled through the seam");
+    println!("# MEASURED drag: INDEPENDENT Macdonald et al. (1979) closure (180/1.8), assembled through the seam");
     println!("# REFERENCE:     Ergun (1952) correlation (150/1.75)");
     println!(
         "# packing: FCC {}x{}x{} cells, N = {} spheres   d = {:.3e} m   a = {:.3e} m",
@@ -379,7 +379,7 @@ fn main() {
         "#     U [m/s]     Re_p      dP/L_meas [Pa/m]   dP/L_Ergun [Pa/m]   rel.err   visc:inert"
     );
 
-    // ── The validation: MEASURED = independent MacDonald closure through the seam.
+    // ── The validation: MEASURED = independent Macdonald closure through the seam.
     let mode = SeamMode { macdonald: true, corrupt_eps_power: false, ..SeamMode::default() };
     let (dpdl_meas, worst_dep, worst_mom) = run_sweep(&mut parent, &flow.superficial, v_bed, eps_geo, mode);
 
@@ -435,7 +435,7 @@ fn main() {
         rep_min, rep_max, valid.rep_viscous_below, valid.rep_inertial_above
     );
     println!(
-        "# Ergun rel.err spread over sweep: [{:.3}%, {:.3}%]  (tol {:.1}%)  — MacDonald-vs-Ergun, non-zero ⇒ not a tautology",
+        "# Ergun rel.err spread over sweep: [{:.3}%, {:.3}%]  (tol {:.1}%)  — Macdonald-vs-Ergun, non-zero ⇒ not a tautology",
         100.0 * best_err,
         100.0 * worst_err,
         100.0 * valid.tol_rel_ergun
@@ -462,7 +462,7 @@ fn main() {
 
     if pass_ergun && pass_regime && pass_span && pass_dep && pass_mom && pass_nontrivial {
         println!(
-            "VALIDATION: PASS  (independent MacDonald vs Ergun: rel.err∈[{:.2}%,{:.2}%]<={:.1}% over Re_p∈[{:.1},{:.1}]; eps={:.3}<={}; deposit cell {:.1}%; neg-control fails at {:.0}%; mom {:.1e})",
+            "VALIDATION: PASS  (independent Macdonald vs Ergun: rel.err∈[{:.2}%,{:.2}%]<={:.1}% over Re_p∈[{:.1},{:.1}]; eps={:.3}<={}; deposit cell {:.1}%; neg-control fails at {:.0}%; mom {:.1e})",
             100.0 * best_err,
             100.0 * worst_err,
             100.0 * valid.tol_rel_ergun,

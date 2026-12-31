@@ -2,7 +2,7 @@
 
 Static FCC beds of spheres are driven by a superficial gas velocity sweep and the
 DEM-CFD seam assembles the packed-bed pressure drop. The measured path uses the
-independent MacDonald et al. (1979) packed-bed closure through the seam, while the
+independent Macdonald et al. (1979) packed-bed closure through the seam, while the
 reference is the Ergun (1952) correlation.
 
 ```bash

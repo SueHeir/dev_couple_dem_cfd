@@ -3,7 +3,7 @@
 
     $BENCH_PYTHON examples/fixed_bed_ergun/plot.py
 
-The figure is regenerated from the example's stdout: MacDonald-seam pressure-drop
+The figure is regenerated from the example's stdout: Macdonald-seam pressure-drop
 error versus the Ergun reference across the Reynolds sweep, the 25% pass line,
 and the deliberately corrupted epsilon-power negative control.
 """
@@ -48,7 +48,7 @@ def main():
         lw=1.8,
         ms=5,
         color="#1f77b4",
-        label="MacDonald seam vs Ergun reference",
+        label="Macdonald seam vs Ergun reference",
     )
     ax.axhline(
         100.0 * data["tol"],

@@ -22,7 +22,7 @@ id = "fixed_bed_ergun"
 mode = "full"
 kind = "cargo-example"
 command = "cargo run --release --example fixed_bed_ergun -- examples/fixed_bed_ergun/config.toml"
-reference = "Ergun (1952) packed-bed pressure drop over Re_p in [1.1, 444], independent MacDonald (1979) closure, corrupted-seam negative control. rel.err 5.63-19.78% (tol 25%)."
+reference = "Ergun (1952) packed-bed pressure drop over Re_p in [1.1, 444], independent Macdonald (1979) closure, corrupted-seam negative control. rel.err 5.63-19.78% (tol 25%)."
 
 [[validation]]
 id = "fluidized_bed_umf"

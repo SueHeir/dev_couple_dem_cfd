@@ -22,7 +22,7 @@
 //! `dem_cfd` scaffold ([`couple_two_way`], [`build_soil_bed`]) — a single settling
 //! particle is just a one-element bed. What is written out here is this case's own
 //! FORCE MODEL: the point-particle Wen–Yu/Gidaspow drag + buoyancy (the bed cases
-//! instead deposit a void fraction and use MacDonald/Ergun).
+//! instead deposit a void fraction and use Macdonald/Ergun).
 //!
 //! ## What is validated (independent references)
 //!

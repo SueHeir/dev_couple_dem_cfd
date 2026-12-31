@@ -5,7 +5,7 @@
 //! physics, not its plumbing:
 //!
 //! - [`config`] — the declarative `[gas]`/`[particle]`/`[mesh]`/`[packing]` blocks.
-//! - [`drag`] — the void-fraction β closures (MacDonald/Ergun) + the [`drag::SeamMode`].
+//! - [`drag`] — the void-fraction β closures (Macdonald/Ergun) + the [`drag::SeamMode`].
 //! - [`reference`] — published references (Wen & Yu, Ergun, Archimedes) kept out of
 //!   the measured path so a gate can't quietly check itself.
 //! - [`bed`] — deposit the packing onto the coarse gas mesh, impose the interstitial

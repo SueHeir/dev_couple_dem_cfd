@@ -120,7 +120,7 @@ recorded here rather than left implicit in `VALIDATION.md`:
 
 | check | agreement | source |
 |---|---|---|
-| `fixed_bed_ergun` dP/L at all 7 × 2 sweep points vs the closed-form MacDonald expression | **all printed digits** | independently recomputed in Python, no simulation in the loop |
+| `fixed_bed_ergun` dP/L at all 7 × 2 sweep points vs the closed-form Macdonald expression | **all printed digits** | independently recomputed in Python, no simulation in the loop |
 | `fluidized_bed_umf` live-seam `U_mf` vs `reference::u_mf_balance(180, 1.8, …)` | **0.51375 vs 0.51375 m/s** (5 digits) | printed side by side by the example |
 | `fluidized_bed_umf` dynamic onset vs seam bisection | **0.51350 vs 0.51375 m/s** (0.05 %) | example output |
 | two-way handoff `\|a_z,meas − a_z,force\|/g` | **0.0164** (band 0.030) | example output |
