@@ -77,7 +77,8 @@ last green CI run (soil `7316cc8b`, dirt `bc1d68c4`, dev_field_efvm `5a0d0155`, 
 dev_field_efvm `cb98ab45`, field `67b87017` and grass `3e00781a` unchanged. `settling_sphere`,
 `implicit_added_mass`, both `fixed_bed_ergun` configs, `fluidized_bed_umf`,
 `adaptive_umf_strategy` and `hello_dem_cfd` print the same output on the old and the new pins,
-apart from timings. The `plot.py` scripts were not run again.
+apart from timings. The output of `cfd_ibm_fiber` is identical byte for byte. The `plot.py`
+scripts were not run again.
 
 `./examples/run.sh full` now exits **0** and prints that all gates passed. Almost all of its run
 time is `cfd_ibm_fiber`, which takes about an hour.
