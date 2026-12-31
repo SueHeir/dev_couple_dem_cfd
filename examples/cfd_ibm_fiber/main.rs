@@ -797,7 +797,7 @@ fn main() {
             &flow,
             &meshc,
             sponge_cfg.sigma,
-            solver_cfg.clone(),
+            solver_cfg,
             &run,
             fc.markers,
         );
@@ -809,7 +809,7 @@ fn main() {
             &flow,
             &meshc,
             sponge_cfg.sigma,
-            solver_cfg.clone(),
+            solver_cfg,
             &run,
             fc.markers,
         );

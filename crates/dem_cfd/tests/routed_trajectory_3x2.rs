@@ -53,13 +53,6 @@ const DT: f64 = 2.0e-5;
 const RADIUS: f64 = 0.01;
 const DENSITY: f64 = 2_500.0;
 
-/// DEM ownership thresholds in `x`: rank 0 owns `x < 0.35`, rank 1 owns
-/// `0.35 ≤ x < 0.55`, rank 2 owns `x ≥ 0.55`. Deliberately independent of the
-/// FIELD `[2,1,1]` CFD partition boundary at `x = 0.5` so a particle can cross a
-/// CFD partition boundary and a DEM ownership boundary at different times.
-
-/// Flat migration record: tag, x, y, z, vx, vy, vz, mass, radius, fx, fy, fz.
-
 /// Stable IDs seeded across the DEM role (used for the migration conservation
 /// checks).
 const INITIAL_IDS: [u64; 4] = [100, 110, 111, 120];
@@ -120,6 +113,10 @@ fn directory() -> PartitionDirectory {
 }
 
 /// DEM role-rank that owns a particle at `center`, from its world `x`.
+///
+/// Each of the three ranks owns a third of `0 ≤ x < 1`. The limits differ from the FIELD
+/// `[2,1,1]` CFD partition boundary at `x = 0.5`, so a particle can cross a CFD partition
+/// boundary and a DEM ownership boundary at different times.
 fn dem_owner_of(center: [f64; 3]) -> i32 {
     ParticlePartitionDirectory::new([0.0; 3], [1.0; 3], [3, 1, 1])
         .unwrap()
@@ -221,10 +218,10 @@ fn exported_particles(app: &App, dem_owner: i32) -> Vec<RoutedParticle> {
         .map(|i| RoutedParticle {
             id: atoms.tag[i] as u64,
             dem_owner,
-            center: atoms.pos[i].map(|x| x as f64),
-            velocity: atoms.vel[i].map(|x| x as f64),
+            center: atoms.pos[i],
+            velocity: atoms.vel[i],
             radius: RADIUS,
-            prev_force: atoms.force[i].map(|x| x as f64),
+            prev_force: atoms.force[i],
         })
         .collect()
 }
@@ -348,7 +345,7 @@ fn particle_momentum(app: &App) -> [f64; 3] {
     let mut momentum = [0.0; 3];
     for i in 0..atoms.nlocal() as usize {
         for (axis, total) in momentum.iter_mut().enumerate() {
-            *total += atoms.mass[i] as f64 * atoms.vel[i][axis] as f64;
+            *total += atoms.mass[i] * atoms.vel[i][axis];
         }
     }
     momentum
@@ -361,12 +358,12 @@ fn gas_momentum(app: &App) -> [f64; 3] {
         .expect("FIELD registry");
     let state = registry.expect::<CfdState>("CfdState");
     let mut momentum = [0.0; 3];
-    for cell in 0..mesh.n_cells_total() {
+    for (cell, u) in state.u.iter().enumerate().take(mesh.n_cells_total()) {
         if mesh.is_local_cell(cell) {
             let volume = mesh.cell_volume(cell);
-            momentum[0] += state.u[cell].rho_u * volume;
-            momentum[1] += state.u[cell].rho_v * volume;
-            momentum[2] += state.u[cell].rho_w * volume;
+            momentum[0] += u.rho_u * volume;
+            momentum[1] += u.rho_v * volume;
+            momentum[2] += u.rho_w * volume;
         }
     }
     momentum
@@ -415,7 +412,7 @@ fn migrate_dem_atoms(app: &App, comm: &MpiCommBackend) -> u64 {
         let mut atoms = atom_cell.borrow_mut();
         let atoms = atoms.downcast_mut::<Atom>().unwrap();
         let destinations: Vec<_> = (0..atoms.nlocal() as usize)
-            .map(|i| dem_owner_of(atoms.pos[i].map(|x| x as f64)) as usize)
+            .map(|i| dem_owner_of(atoms.pos[i]) as usize)
             .collect();
         let mut store = ParticleStore::new(atoms, registry);
         for (index, &owner) in destinations.iter().enumerate() {
@@ -510,7 +507,9 @@ fn run_role(launch: RoleLaunch) {
             ]);
         }
         ring_all_gather(&solver_comm, &local)
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .map(|c| (c[0] as u64, [c[1], c[2], c[3]]))
             .collect()
     } else {
@@ -663,7 +662,7 @@ fn run_role(launch: RoleLaunch) {
         let changed = exported_particles(&app, rank).into_iter().any(|particle| {
             global_initial_vel
                 .get(&particle.id)
-                .map_or(true, |initial| particle.velocity != *initial)
+                .is_none_or(|initial| particle.velocity != *initial)
         });
         assert!(
             solver_comm.all_reduce_sum_f64(f64::from(changed)) > 0.0,
@@ -730,7 +729,7 @@ fn routed_3x2_real_soil_field_trajectory_conserves_momentum() {
     let use_timeout = Command::new("timeout")
         .arg("--version")
         .output()
-        .map_or(false, |o| o.status.success());
+        .is_ok_and(|o| o.status.success());
     let mut command = if use_timeout {
         let mut command = Command::new("timeout");
         command.args(["--signal=KILL", "180", "mpirun"]);

@@ -25,6 +25,8 @@ jobs:
       - name: Reject private and sibling-only dependencies
         run: |
           ! grep -R -E '192\.168\.|ssh://git@|path = "\.\./' --include='Cargo.toml' .
+      - name: Clippy with all features
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - name: Test routed coupling
         env:
           OMPI_MCA_rmaps_base_oversubscribe: "1"
