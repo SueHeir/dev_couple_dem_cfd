@@ -36,25 +36,25 @@ members = ["crates/dem_cfd"]
 # The reusable unresolved DEM<->CFD coupling layer.
 dem_cfd = { path = "crates/dem_cfd" }
 # CFD side (dev_field_efvm).
-cfd_eos      = { package = "field_efvm_eos",      git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
-cfd_ibm      = { package = "field_efvm_ibm",      git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
-cfd_solver   = { package = "field_efvm_solver",   git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
-cfd_state    = { package = "field_efvm_state",    git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
-cfd_boundary = { package = "field_efvm_boundary", git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "cb98ab45940462d232bd7d88221eafdf94495103" }
+cfd_eos      = { package = "field_efvm_eos",      git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "9afe5fc620213ff8211bb0f5af7f37f3bd1a77f1" }
+cfd_ibm      = { package = "field_efvm_ibm",      git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "9afe5fc620213ff8211bb0f5af7f37f3bd1a77f1" }
+cfd_solver   = { package = "field_efvm_solver",   git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "9afe5fc620213ff8211bb0f5af7f37f3bd1a77f1" }
+cfd_state    = { package = "field_efvm_state",    git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "9afe5fc620213ff8211bb0f5af7f37f3bd1a77f1" }
+cfd_boundary = { package = "field_efvm_boundary", git = "https://github.com/SueHeir/dev_field_efvm.git", rev = "9afe5fc620213ff8211bb0f5af7f37f3bd1a77f1" }
 # DEM side (SOIL particles + Verlet integrator).
-soil_core   = { git = "https://github.com/SueHeir/soil.git", rev = "b07b3dd4b9bdb8c1394e6f1e5048654dcce4f197", default-features = false, features = ["precision-double"] }
-soil_print = { git = "https://github.com/SueHeir/soil.git", rev = "b07b3dd4b9bdb8c1394e6f1e5048654dcce4f197", default-features = false, features = ["precision-double"] }
-soil_verlet = { git = "https://github.com/SueHeir/soil.git", rev = "b07b3dd4b9bdb8c1394e6f1e5048654dcce4f197", default-features = false, features = ["precision-double"] }
+soil_core   = { git = "https://github.com/SueHeir/soil.git", rev = "7ce42c564eeb315ddb4abd98dc9768b2e7d30c20", default-features = false, features = ["precision-double"] }
+soil_print = { git = "https://github.com/SueHeir/soil.git", rev = "7ce42c564eeb315ddb4abd98dc9768b2e7d30c20", default-features = false, features = ["precision-double"] }
+soil_verlet = { git = "https://github.com/SueHeir/soil.git", rev = "7ce42c564eeb315ddb4abd98dc9768b2e7d30c20", default-features = false, features = ["precision-double"] }
 # DEM side (dirt bonded-particle model) — the resolved-IBM fiber example only.
-dirt_bond = { git = "https://github.com/SueHeir/dirt.git", rev = "aeb6f5927cede3f26daca98604f9b264fb684771", default-features = false, features = ["precision-double"] }
-dirt_atom = { git = "https://github.com/SueHeir/dirt.git", rev = "aeb6f5927cede3f26daca98604f9b264fb684771", default-features = false, features = ["precision-double"] }
+dirt_bond = { git = "https://github.com/SueHeir/dirt.git", rev = "6f0c2b23646264cfc47c8598adc12dcefdd146dd", default-features = false, features = ["precision-double"] }
+dirt_atom = { git = "https://github.com/SueHeir/dirt.git", rev = "6f0c2b23646264cfc47c8598adc12dcefdd146dd", default-features = false, features = ["precision-double"] }
 # Shared substrates + framework (pinned to match dev_field_efvm/soil/dirt so every crate unifies to one copy).
-field_core      = { git = "https://github.com/SueHeir/field.git", rev = "67b8701707512c13a473ba93da6be22fee02d2bb" }
-grass_app       = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
-grass_io        = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
-grass_multi     = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
-grass_mpi       = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
-grass_scheduler = { git = "https://github.com/SueHeir/grass.git", rev = "3e00781a357a0793c17dcadc61d418b4c849785e" }
+field_core      = { git = "https://github.com/SueHeir/field.git", rev = "0a4681a8d751316e66a6da1260246f599b74ac95" }
+grass_app       = { git = "https://github.com/SueHeir/grass.git", rev = "ecd8dac41dda228f98b0930ad24347c30cf6a7d5" }
+grass_io        = { git = "https://github.com/SueHeir/grass.git", rev = "ecd8dac41dda228f98b0930ad24347c30cf6a7d5" }
+grass_multi     = { git = "https://github.com/SueHeir/grass.git", rev = "ecd8dac41dda228f98b0930ad24347c30cf6a7d5" }
+grass_mpi       = { git = "https://github.com/SueHeir/grass.git", rev = "ecd8dac41dda228f98b0930ad24347c30cf6a7d5" }
+grass_scheduler = { git = "https://github.com/SueHeir/grass.git", rev = "ecd8dac41dda228f98b0930ad24347c30cf6a7d5" }
 serde = { version = "1", features = ["derive"] }
 
 [[example]]

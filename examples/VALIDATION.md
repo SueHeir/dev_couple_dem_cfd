@@ -80,6 +80,10 @@ dev_field_efvm `cb98ab45`, field `67b87017` and grass `3e00781a` unchanged. `set
 apart from timings. The output of `cfd_ibm_fiber` is identical byte for byte. The `plot.py`
 scripts were not run again.
 
+**Run again on the new pins on 2027-01-02, same results:** soil `7ce42c5`, dirt `6f0c2b2`,
+dev_field_efvm `9afe5fc`, field `0a4681a` and grass `ecd8dac`. All examples, `cfd_ibm_fiber` with
+its 51200 stages included, print the same numbers on the old and the new pins, apart from timings.
+
 `./examples/run.sh full` now exits **0** and prints that all gates passed. Almost all of its run
 time is `cfd_ibm_fiber`, which takes about an hour.
 

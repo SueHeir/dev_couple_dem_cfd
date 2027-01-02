@@ -48,6 +48,10 @@ unchanged): `implicit_added_mass` and `adaptive_umf_strategy` print the same out
 the new pins, apart from timings. The workspace tests, the `mpi-routing` tests, and
 `routed_dem_cfd` on 1 and 5 ranks pass on the new pins.
 
+**Run again on the new pins on 2027-01-02, same results** (soil `7ce42c5`, dirt `6f0c2b2`,
+dev_field_efvm `9afe5fc`, field `0a4681a`, grass `ecd8dac`): 18 workspace tests, 55 with
+`mpi-routing`, and `routed_dem_cfd` on 1 and 5 ranks.
+
 ---
 
 ## Numerical verification
